@@ -12,14 +12,12 @@ import BusinessProfilePage from './dashboard/pages/BusinessProfilePage'
 import SavedTendersPage from './dashboard/pages/SavedTendersPage'
 import SchemesPage from './dashboard/pages/SchemesPage'
 import TendersPage from './dashboard/pages/TendersPage'
+import SettingsPage from './dashboard/pages/SettingsPage'
+import OpportunitiesPage from './dashboard/pages/OpportunitiesPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
-import RequireAuth from './auth/RequireAuth'
 import AuthPage from './pages/AuthPage'
-import {
-  ClipboardCheck,
-  Settings,
-} from 'lucide-react'
+import { ClipboardCheck } from 'lucide-react'
 
 function ScrollManager() {
   const { hash, pathname } = useLocation()
@@ -62,35 +60,23 @@ function App() {
       <Route path="/dashboard" element={<DashboardLayout />}>
         <Route index element={<DashboardOverviewPage />} />
         <Route path="tenders" element={<TendersPage />} />
-        <Route element={<RequireAuth />}>
-          <Route path="saved" element={<SavedTendersPage />} />
-          <Route
-            path="eligibility"
-            element={
-              <DashboardPlaceholderPage
-                action={{ label: 'Find Tenders', to: '/dashboard/tenders' }}
-                description="Reviewing tender requirements alongside a business profile will be available in a future step."
-                eyebrow="Requirements review"
-                icon={ClipboardCheck}
-                title="Eligibility Checker"
-              />
-            }
-          />
-          <Route path="schemes" element={<SchemesPage />} />
-          <Route path="profile" element={<BusinessProfilePage />} />
-          <Route
-            path="settings"
-            element={
-              <DashboardPlaceholderPage
-                action={{ label: 'Back to Overview', to: '/dashboard' }}
-                description="Account and notification settings are not connected in this preview."
-                eyebrow="Workspace preferences"
-                icon={Settings}
-                title="Settings"
-              />
-            }
-          />
-        </Route>
+        <Route path="saved" element={<SavedTendersPage />} />
+        <Route
+          path="eligibility"
+          element={
+            <DashboardPlaceholderPage
+              action={{ label: 'Find Tenders', to: '/dashboard/tenders' }}
+              description="Review the source-extracted requirements on each demo tender. Eligibility decisions are not automated."
+              eyebrow="Requirements review"
+              icon={ClipboardCheck}
+              title="Eligibility Checker"
+            />
+          }
+        />
+        <Route path="schemes" element={<SchemesPage />} />
+        <Route path="profile" element={<BusinessProfilePage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="opportunities" element={<OpportunitiesPage />} />
       </Route>
     </Routes>
   )

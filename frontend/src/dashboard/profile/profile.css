@@ -36,6 +36,11 @@
   line-height: 1.5;
 }
 
+.profile-feedback-action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .profile-feedback svg {
   width: 17px;
   height: 17px;
@@ -135,6 +140,47 @@
 .profile-form-grid__full {
   min-width: 0;
   grid-column: 1 / -1;
+}
+
+.product-details-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.product-details-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.product-details-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.product-details-heading strong {
+  color: #455970;
+  font-size: 0.72rem;
+}
+
+.product-detail-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 14px;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.product-detail-row > .profile-form-grid__full,
+.product-detail-row > .btn {
+  grid-column: 1 / -1;
+}
+
+.product-detail-row > .btn {
+  justify-self: end;
 }
 
 .profile-field {
@@ -749,6 +795,20 @@
   }
 
   .profile-form-grid__full {
+    grid-column: auto;
+  }
+
+  .product-details-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .product-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-detail-row > .profile-form-grid__full,
+  .product-detail-row > .btn {
     grid-column: auto;
   }
 

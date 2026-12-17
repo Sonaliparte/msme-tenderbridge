@@ -6,6 +6,7 @@ import {
   Landmark,
   Search,
   Settings,
+  Sparkles,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import BrandLogo from '../../components/BrandLogo'
@@ -13,6 +14,7 @@ import BrandLogo from '../../components/BrandLogo'
 const primaryLinks = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, end: true },
   { label: 'Find Tenders', to: '/dashboard/tenders', icon: Search },
+  { label: 'Discover Opportunities', to: '/dashboard/opportunities', icon: Sparkles },
   { label: 'Saved Tenders', to: '/dashboard/saved', icon: Bookmark },
   {
     label: 'Eligibility Checker',
@@ -57,7 +59,7 @@ function Sidebar({ isOpen, onNavigate }) {
       <nav aria-label="Dashboard navigation" className="dashboard-sidebar-nav">
         <p className="sidebar-group-label">Workspace</p>
         <NavigationGroup links={primaryLinks} onNavigate={onNavigate} />
-        <p className="sidebar-group-label sidebar-group-label--spaced">Account</p>
+        <p className="sidebar-group-label sidebar-group-label--spaced">Profile & Settings</p>
         <NavigationGroup links={workspaceLinks} onNavigate={onNavigate} />
       </nav>
       <div className="sidebar-bottom">

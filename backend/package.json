@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test test/*.test.js",
+    "evaluate:demo-search": "node scripts/evaluate-param2-demo-search.js",
     "test:pdf": "python -m unittest discover -s test -p test_tender_pdf_extraction.py",
     "test:param2": "node scripts/test-param2.js",
     "seed:tenders": "node scripts/seed-tenders.js"

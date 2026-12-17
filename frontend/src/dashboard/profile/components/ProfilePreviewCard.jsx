@@ -1,6 +1,6 @@
 import { Building2, MapPin, PackageCheck } from 'lucide-react'
 
-function ProfilePreviewCard({ profile }) {
+function ProfilePreviewCard({ profile, demoMode = false }) {
   const { businessInformation, location, productsServices } = profile
   const products = productsServices.products.slice(0, 4)
 
@@ -51,7 +51,9 @@ function ProfilePreviewCard({ profile }) {
         {profile.description || 'Your business description will appear in this preview.'}
       </div>
       <p className="profile-preview-note">
-        Your details stay in this browser session until you leave or refresh.
+        {demoMode
+          ? 'Demo profile saved in this browser only.'
+          : 'This preview reflects your authenticated account profile.'}
       </p>
     </section>
   )

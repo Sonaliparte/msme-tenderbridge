@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   AlertCircle,
   Award,
+  ArrowRight,
   Banknote,
   Building2,
   CheckCircle2,
@@ -9,8 +10,10 @@ import {
   FileText,
   Info,
   MapPin,
+  Plus,
   RotateCcw,
   Save,
+  Trash2,
 } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import FormField from '../profile/components/FormField'
@@ -30,6 +33,35 @@ import {
   validateBusinessProfile,
 } from '../profile/businessProfileModel'
 import Button from '../../components/Button'
+
+const udyamStatuses = [
+  { value: 'registered', label: 'Registered' },
+  { value: 'not-registered', label: 'Not registered' },
+  { value: 'not-sure', label: 'Not sure' },
+]
+const enterpriseCategories = [
+  { value: 'micro', label: 'Micro' },
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'not-classified', label: 'Not classified / not sure' },
+]
+const recognitionStatuses = [
+  { value: 'recognized', label: 'Recognized' },
+  { value: 'not-recognized', label: 'Not recognized' },
+  { value: 'not-sure', label: 'Not sure' },
+]
+const oemDealerStatuses = [
+  { value: 'oem', label: 'OEM / manufacturer' },
+  { value: 'authorized-dealer', label: 'Authorized dealer' },
+  { value: 'both', label: 'OEM and authorized dealer' },
+  { value: 'neither', label: 'Neither' },
+  { value: 'not-sure', label: 'Not sure' },
+]
+const tenderExperienceStatuses = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+  { value: 'not-sure', label: 'Not sure' },
+]
 
 function fieldA11y(id, error, hasHelp = false, required = false) {
   const describedBy = [
@@ -51,6 +83,7 @@ function BusinessProfilePage() {
     businessProfileError,
     businessProfileLoading,
     businessProfileDraft,
+    businessProfileMode,
     cancelBusinessProfile,
     saveBusinessProfile,
     savedBusinessProfile,
@@ -59,6 +92,12 @@ function BusinessProfilePage() {
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [tagInputs, setTagInputs] = useState({
+    rawMaterials: '',
+    manufacturingCapabilities: '',
+    serviceAreas: '',
+    languages: '',
+  })
   const completion = getProfileCompletion(businessProfileDraft)
 
   const updateSection = (section, field, value, errorKey) => {
@@ -84,6 +123,80 @@ function BusinessProfilePage() {
         ...certifications,
       },
     }))
+    setFeedback(null)
+  }
+
+  const updateProfileDetails = (field, value, errorKey) => {
+    setBusinessProfileDraft((current) => ({
+      ...current,
+      profileDetails: { ...current.profileDetails, [field]: value },
+    }))
+    if (errorKey) {
+      setErrors((current) => {
+        const next = { ...current }
+        delete next[errorKey]
+        return next
+      })
+    }
+    setFeedback(null)
+  }
+
+  const updateProductDetail = (index, field, value) => {
+    setBusinessProfileDraft((current) => {
+      const productDetails = current.profileDetails.productDetails.map((product, itemIndex) =>
+        itemIndex === index ? { ...product, [field]: value } : product,
+      )
+      return {
+        ...current,
+        profileDetails: { ...current.profileDetails, productDetails },
+        productsServices: {
+          ...current.productsServices,
+          products: productDetails.map((product) => product.name.trim()).filter(Boolean),
+        },
+      }
+    })
+    setErrors((current) => {
+      const next = { ...current }
+      delete next[`productDetails_${index}_${field}`]
+      delete next.productDetails
+      return next
+    })
+    setFeedback(null)
+  }
+
+  const addProductDetail = () => {
+    setBusinessProfileDraft((current) => ({
+      ...current,
+      profileDetails: {
+        ...current.profileDetails,
+        productDetails: [
+          ...current.profileDetails.productDetails,
+          { name: '', category: '', specifications: '' },
+        ],
+      },
+    }))
+    setFeedback(null)
+  }
+
+  const removeProductDetail = (index) => {
+    setBusinessProfileDraft((current) => {
+      const productDetails = current.profileDetails.productDetails.filter(
+        (_, itemIndex) => itemIndex !== index,
+      )
+      return {
+        ...current,
+        profileDetails: { ...current.profileDetails, productDetails },
+        productsServices: {
+          ...current.productsServices,
+          products: productDetails.map((product) => product.name.trim()).filter(Boolean),
+        },
+      }
+    })
+    setErrors((current) => {
+      const next = { ...current }
+      delete next.productDetails
+      return next
+    })
     setFeedback(null)
   }
 
@@ -115,10 +228,13 @@ function BusinessProfilePage() {
 
     setSaving(true)
     try {
-      await saveBusinessProfile(businessProfileDraft)
+      const result = await saveBusinessProfile(businessProfileDraft)
       setFeedback({
         type: 'success',
-        message: 'Your business profile has been saved to your authenticated account.',
+        message: result?.mode === 'demo'
+          ? 'Your demo profile was saved in this browser only.'
+          : 'Your business profile has been saved to your authenticated account.',
+        showDiscoverAction: true,
       })
     } catch (error) {
       setFeedback({
@@ -143,11 +259,14 @@ function BusinessProfilePage() {
 
   const { businessInformation, location, productsServices, financialInformation } =
     businessProfileDraft
+  const { profileDetails } = businessProfileDraft
 
   return (
     <div className="dashboard-page business-profile-page">
       <section className="dashboard-page-intro business-profile-intro">
-        <span className="dashboard-eyebrow">Onboarding · Business details</span>
+        <span className="dashboard-eyebrow">
+          {businessProfileMode === 'demo' ? 'Demo workspace · Browser saved' : 'Onboarding · Business details'}
+        </span>
         <h2>Business Profile</h2>
         <p>
           Tell us about your business so your opportunity workspace can be tailored
@@ -156,10 +275,12 @@ function BusinessProfilePage() {
         <div className="profile-session-note">
           <Info aria-hidden="true" />
           {businessProfileLoading
-            ? 'Loading your saved business profile…'
+            ? 'Loading your business profile…'
             : businessProfileError
-              ? `Could not load your saved profile: ${businessProfileError}`
-              : 'Your profile is loaded and saved through the backend under your authenticated account.'}
+              ? `Using editable demo profile because the account profile could not load: ${businessProfileError}`
+              : businessProfileMode === 'demo'
+                ? 'This sample profile stays in this browser. Do not enter real Udyam or tax identifiers in demo mode.'
+                : 'Your profile is loaded and saved through the authenticated backend under your account.'}
         </div>
       </section>
 
@@ -176,6 +297,16 @@ function BusinessProfilePage() {
             <Info aria-hidden="true" />
           )}
           <span>{feedback.message}</span>
+          {feedback.showDiscoverAction && (
+            <Button
+              className="profile-feedback-action"
+              to="/dashboard/opportunities"
+              variant="secondary"
+            >
+              Discover My Opportunities
+              <ArrowRight aria-hidden="true" size={16} />
+            </Button>
+          )}
         </div>
       )}
 
@@ -451,11 +582,25 @@ function BusinessProfilePage() {
                   />
                 </FormField>
               </div>
+              <div className="profile-form-grid__full">
+                <TagInput
+                  help="Add states or regions where your business can deliver or provide services."
+                  id="serviceAreas"
+                  inputValue={tagInputs.serviceAreas}
+                  label="Service Areas"
+                  onChange={(values) => updateProfileDetails('serviceAreas', values)}
+                  onInputValueChange={(value) =>
+                    setTagInputs((current) => ({ ...current, serviceAreas: value }))
+                  }
+                  placeholder="e.g. Maharashtra, Goa"
+                  values={profileDetails.serviceAreas}
+                />
+              </div>
             </div>
           </FormSection>
 
           <FormSection
-            description="Describe the products you make and services your team can provide."
+            description="Add the manufacturing sector, exact product names, product categories, and specifications."
             icon={Factory}
             id="products-services"
             title="Products and Services"
@@ -484,6 +629,28 @@ function BusinessProfilePage() {
                 </select>
               </FormField>
               <FormField
+                error={errors.manufacturingSector}
+                id="manufacturingSector"
+                label="Manufacturing Sector"
+                required
+              >
+                <input
+                  className="profile-input"
+                  id="manufacturingSector"
+                  onChange={(event) =>
+                    updateProfileDetails(
+                      'manufacturingSector',
+                      event.target.value,
+                      'manufacturingSector',
+                    )
+                  }
+                  placeholder="e.g. Water management and industrial pumps"
+                  required
+                  value={profileDetails.manufacturingSector}
+                  {...fieldA11y('manufacturingSector', errors.manufacturingSector, false, true)}
+                />
+              </FormField>
+              <FormField
                 error={errors.businessCategory}
                 id="businessCategory"
                 label="Business Category"
@@ -507,23 +674,103 @@ function BusinessProfilePage() {
                 />
               </FormField>
               <div className="profile-form-grid__full">
-                <TagInput
-                  error={errors.products}
-                  help="Add one or more products. Press Enter or use Add."
-                  id="products"
-                  inputValue={productsServices.productInput}
-                  label="Products Manufactured"
-                  onChange={(products) => {
-                    updateSection('productsServices', 'products', products, 'products')
-                    updateSection('productsServices', 'productInput', '')
-                  }}
-                  onInputValueChange={(value) =>
-                    updateSection('productsServices', 'productInput', value)
-                  }
-                  placeholder="e.g. Industrial water pumps"
-                  required
-                  values={productsServices.products}
-                />
+                <div className="product-details-editor">
+                  <div className="product-details-heading">
+                    <div>
+                      <strong>Manufactured Products</strong>
+                      <p className="profile-field-help">
+                        Enter the exact name and category. Specifications are optional.
+                      </p>
+                    </div>
+                    <Button onClick={addProductDetail} size="small" type="button" variant="secondary">
+                      <Plus aria-hidden="true" size={15} />
+                      Add Product
+                    </Button>
+                  </div>
+                  {errors.productDetails && (
+                    <p className="profile-field-error" role="alert">{errors.productDetails}</p>
+                  )}
+                  {profileDetails.productDetails.map((product, index) => {
+                    const nameError = errors[`productDetails_${index}_name`]
+                    const categoryError = errors[`productDetails_${index}_category`]
+                    const specificationError =
+                      errors[`productDetails_${index}_specifications`]
+                    const productId = `product-${index}`
+                    return (
+                      <div className="product-detail-row" key={`product-${index}`}>
+                        <FormField
+                          error={nameError}
+                          id={`${productId}-name`}
+                          label="Exact Product Name"
+                          required
+                        >
+                          <input
+                            className="profile-input"
+                            id={`${productId}-name`}
+                            maxLength="200"
+                            onChange={(event) =>
+                              updateProductDetail(index, 'name', event.target.value)
+                            }
+                            placeholder="e.g. Industrial water pump"
+                            value={product.name}
+                            {...fieldA11y(`${productId}-name`, nameError, false, true)}
+                          />
+                        </FormField>
+                        <FormField
+                          error={categoryError}
+                          id={`${productId}-category`}
+                          label="Product Category"
+                          required
+                        >
+                          <input
+                            className="profile-input"
+                            id={`${productId}-category`}
+                            maxLength="200"
+                            onChange={(event) =>
+                              updateProductDetail(index, 'category', event.target.value)
+                            }
+                            placeholder="e.g. Centrifugal pumps"
+                            value={product.category}
+                            {...fieldA11y(`${productId}-category`, categoryError, false, true)}
+                          />
+                        </FormField>
+                        <div className="profile-form-grid__full">
+                          <FormField
+                            error={specificationError}
+                            id={`${productId}-specifications`}
+                            label="Product Specifications"
+                          >
+                            <textarea
+                              className="profile-textarea profile-textarea--compact"
+                              id={`${productId}-specifications`}
+                              maxLength="1000"
+                              onChange={(event) =>
+                                updateProductDetail(index, 'specifications', event.target.value)
+                              }
+                              placeholder="Materials, models, dimensions, ratings, or other exact specifications"
+                              rows="2"
+                              value={product.specifications}
+                              {...fieldA11y(
+                                `${productId}-specifications`,
+                                specificationError,
+                              )}
+                            />
+                          </FormField>
+                        </div>
+                        <Button
+                          aria-label={`Remove product ${product.name || index + 1}`}
+                          onClick={() => removeProductDetail(index)}
+                          size="small"
+                          type="button"
+                          variant="ghost"
+                        >
+                          <Trash2 aria-hidden="true" size={15} />
+                          Remove
+                        </Button>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
               <div className="profile-form-grid__full">
                 <FormField
@@ -547,6 +794,39 @@ function BusinessProfilePage() {
                     {...fieldA11y('servicesOffered', undefined, true)}
                   />
                 </FormField>
+              </div>
+              <div className="profile-form-grid__full">
+                <TagInput
+                  help="Add materials used in your products. Press Enter or use Add."
+                  id="rawMaterials"
+                  inputValue={tagInputs.rawMaterials}
+                  label="Raw Materials"
+                  onChange={(values) => updateProfileDetails('rawMaterials', values)}
+                  onInputValueChange={(value) =>
+                    setTagInputs((current) => ({ ...current, rawMaterials: value }))
+                  }
+                  placeholder="e.g. Stainless steel, polypropylene"
+                  values={profileDetails.rawMaterials}
+                />
+              </div>
+              <div className="profile-form-grid__full">
+                <TagInput
+                  help="Add processes or equipment capabilities relevant to your work."
+                  id="manufacturingCapabilities"
+                  inputValue={tagInputs.manufacturingCapabilities}
+                  label="Manufacturing Capabilities"
+                  onChange={(values) =>
+                    updateProfileDetails('manufacturingCapabilities', values)
+                  }
+                  onInputValueChange={(value) =>
+                    setTagInputs((current) => ({
+                      ...current,
+                      manufacturingCapabilities: value,
+                    }))
+                  }
+                  placeholder="e.g. CNC machining, pump assembly, testing"
+                  values={profileDetails.manufacturingCapabilities}
+                />
               </div>
               <div className="profile-form-grid__full">
                 <TagInput
@@ -756,6 +1036,133 @@ function BusinessProfilePage() {
           </FormSection>
 
           <FormSection
+            description="Select the applicable status or mark it as unknown. Do not treat these selections as verified eligibility."
+            icon={Award}
+            id="business-status"
+            title="Registrations and Business Status"
+          >
+            <div className="profile-form-grid">
+              <FormField id="udyamStatus" label="Udyam / MSME Registration">
+                <select
+                  className="profile-select"
+                  id="udyamStatus"
+                  onChange={(event) =>
+                    updateProfileDetails('udyamStatus', event.target.value)
+                  }
+                  value={profileDetails.udyamStatus}
+                >
+                  <option value="">Select status</option>
+                  {udyamStatuses.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField id="enterpriseCategory" label="MSME Enterprise Category">
+                <select
+                  className="profile-select"
+                  id="enterpriseCategory"
+                  onChange={(event) =>
+                    updateProfileDetails('enterpriseCategory', event.target.value)
+                  }
+                  value={profileDetails.enterpriseCategory}
+                >
+                  <option value="">Select category</option>
+                  {enterpriseCategories.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField id="startupRecognition" label="Startup Recognition">
+                <select
+                  className="profile-select"
+                  id="startupRecognition"
+                  onChange={(event) =>
+                    updateProfileDetails('startupRecognition', event.target.value)
+                  }
+                  value={profileDetails.startupRecognition}
+                >
+                  <option value="">Select status</option>
+                  {recognitionStatuses.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField id="oemDealerStatus" label="OEM / Dealer Status">
+                <select
+                  className="profile-select"
+                  id="oemDealerStatus"
+                  onChange={(event) =>
+                    updateProfileDetails('oemDealerStatus', event.target.value)
+                  }
+                  value={profileDetails.oemDealerStatus}
+                >
+                  <option value="">Select status</option>
+                  {oemDealerStatuses.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField
+                id="previousGovernmentTenderExperience"
+                label="Previous Government Tender Experience"
+              >
+                <select
+                  className="profile-select"
+                  id="previousGovernmentTenderExperience"
+                  onChange={(event) =>
+                    updateProfileDetails(
+                      'previousGovernmentTenderExperience',
+                      event.target.value,
+                    )
+                  }
+                  value={profileDetails.previousGovernmentTenderExperience}
+                >
+                  <option value="">Select status</option>
+                  {tenderExperienceStatuses.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </FormField>
+              <div className="profile-form-grid__full">
+                <FormField
+                  help="Optional. Do not enter confidential contract information."
+                  id="previousGovernmentTenderDetails"
+                  label="Tender Experience Details"
+                >
+                  <textarea
+                    className="profile-textarea profile-textarea--compact"
+                    id="previousGovernmentTenderDetails"
+                    maxLength="1000"
+                    onChange={(event) =>
+                      updateProfileDetails(
+                        'previousGovernmentTenderDetails',
+                        event.target.value,
+                      )
+                    }
+                    placeholder="Describe relevant government tender work at a high level"
+                    rows="3"
+                    value={profileDetails.previousGovernmentTenderDetails}
+                  />
+                </FormField>
+              </div>
+              <div className="profile-form-grid__full">
+                <TagInput
+                  help="Add languages used for your business descriptions and customer communication."
+                  id="businessLanguages"
+                  inputValue={tagInputs.languages}
+                  label="Languages"
+                  onChange={(values) => updateProfileDetails('languages', values)}
+                  onInputValueChange={(value) =>
+                    setTagInputs((current) => ({ ...current, languages: value }))
+                  }
+                  placeholder="e.g. Marathi, Hindi, English"
+                  values={profileDetails.languages}
+                />
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection
             description="Write naturally in any of 22 languages total, including English. A clear description helps people understand what your business can do."
             icon={FileText}
             id="business-description"
@@ -793,7 +1200,11 @@ function BusinessProfilePage() {
           </FormSection>
 
           <div className="profile-form-actions">
-            <p>Your changes are sent to the backend when you save.</p>
+            <p>
+              {businessProfileMode === 'demo'
+                ? 'Demo changes are saved in this browser only.'
+                : 'Account changes are sent to the authenticated backend.'}
+            </p>
             <div>
               <Button onClick={handleCancel} type="button" variant="secondary">
                 <RotateCcw aria-hidden="true" size={16} />
@@ -809,12 +1220,16 @@ function BusinessProfilePage() {
 
         <aside className="business-profile-aside">
           <ProfileCompletionPanel completion={completion} />
-          <ProfilePreviewCard profile={businessProfileDraft} />
+          <ProfilePreviewCard
+            demoMode={businessProfileMode === 'demo'}
+            profile={businessProfileDraft}
+          />
           <div className="profile-privacy-note">
             <Info aria-hidden="true" />
             <p>
-              The preview reflects this form only. Sensitive profile data is protected
-              by the authenticated backend and Supabase row-level security.
+              {businessProfileMode === 'demo'
+                ? 'Demo profile data is stored in this browser and is not encrypted. Use sample values only; do not enter real registration or tax identifiers.'
+                : 'Account profile data is sent through the authenticated backend and protected by database row-level security.'}
             </p>
           </div>
         </aside>

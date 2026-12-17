@@ -1,20 +1,25 @@
+import SchemeCard from '../components/SchemeCard'
+import { demoGovernmentSchemes } from '../demoSchemeData'
+
 function SchemesPage() {
   return (
     <div className="dashboard-page">
       <section className="dashboard-page-intro">
-        <span className="dashboard-eyebrow">Scheme discovery</span>
+        <span className="dashboard-eyebrow">Demo directory · 20 schemes</span>
         <h2>Government Schemes</h2>
         <p>
-          Verified scheme information will appear here when an official dataset is
-          connected.
+          Explore 20 known government programme and scheme names in this demo directory.
+          Entries are informational previews, not eligibility recommendations.
+        </p>
+        <p className="scheme-demo-disclaimer" role="note">
+          Scheme status, benefits, dates, and eligibility can change. This demo does not
+          verify your eligibility; open the official scheme directory for current details.
         </p>
       </section>
-      <div className="dashboard-empty-state" role="status">
-        <h3>No verified scheme records are connected</h3>
-        <p>
-          This demo does not have an official scheme dataset available yet. No
-          illustrative scheme cards are shown as real opportunities.
-        </p>
+      <div aria-label="Demo government schemes" className="scheme-grid scheme-grid--page">
+        {demoGovernmentSchemes.map((scheme) => (
+          <SchemeCard key={scheme.id} scheme={scheme} />
+        ))}
       </div>
     </div>
   )

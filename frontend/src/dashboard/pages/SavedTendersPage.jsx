@@ -7,6 +7,7 @@ function SavedTendersPage() {
   const {
     personalActionError,
     savedTenderRecords,
+    savedTenderMode,
     savingTenderReference,
     toggleSavedTender,
   } = useOutletContext()
@@ -14,10 +15,14 @@ function SavedTendersPage() {
   return (
     <div className="dashboard-page">
       <section className="dashboard-page-intro">
-        <span className="dashboard-eyebrow">Your shortlist</span>
+        <span className="dashboard-eyebrow">
+          {savedTenderMode === 'account' ? 'Your account shortlist' : 'Browser demo shortlist'}
+        </span>
         <h2>Saved Tenders</h2>
         <p>
-          Keep tenders from your database shortlist together while you decide what to review.
+          {savedTenderMode === 'account'
+            ? 'Keep account-saved tenders together while you decide what to review.'
+            : 'Save demo tenders locally in this browser. They are not added to a user account or database.'}
         </p>
       </section>
       {personalActionError && (
@@ -28,7 +33,9 @@ function SavedTendersPage() {
       {savedTenderRecords.length ? (
         <>
           <div className="saved-session-note">
-            Saved tenders are associated with your authenticated account.
+            {savedTenderMode === 'account'
+              ? 'Saved tenders are associated with your authenticated account.'
+              : 'These are local demo saves from the verified seed records.'}
           </div>
           <div className="tender-list">
             {savedTenderRecords.map((tender) => (
@@ -49,8 +56,9 @@ function SavedTendersPage() {
           </span>
           <h3>No tenders saved yet</h3>
           <p>
-            Save a tender from the opportunity list to see it here. Your saved list
-            is loaded from your authenticated account.
+            {savedTenderMode === 'account'
+              ? 'Save a tender from the opportunity list to add it to your account shortlist.'
+              : 'Save a demo tender from the opportunity list to keep it in this browser.'}
           </p>
           <Button to="/dashboard/tenders">
             <Search aria-hidden="true" size={16} />

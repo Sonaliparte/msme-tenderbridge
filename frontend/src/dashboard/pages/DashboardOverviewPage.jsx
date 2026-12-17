@@ -13,7 +13,7 @@ import TenderCard from '../components/TenderCard'
 const quickActions = [
   {
     label: 'Update Business Profile',
-    detail: 'Account feature',
+    detail: 'Edit your browser-saved demo profile',
     to: '/dashboard/profile',
     icon: Building2,
   },
@@ -25,7 +25,7 @@ const quickActions = [
   },
   {
     label: 'Check Eligibility',
-    detail: 'Account feature',
+    detail: 'Review extracted tender requirements',
     to: '/dashboard/eligibility',
     icon: ClipboardCheck,
   },
@@ -33,15 +33,13 @@ const quickActions = [
 
 function DashboardOverviewPage() {
   const { user } = useAuth()
-  const visibleQuickActions = user
-    ? quickActions
-    : quickActions.filter(({ to }) => to === '/dashboard/tenders')
   const {
     demoError,
     demoLoading,
     demoTenders,
     personalActionError,
     savedTenderIds,
+    savedTenderMode,
     savingTenderReference,
     toggleSavedTender,
   } = useOutletContext()
@@ -64,16 +62,9 @@ function DashboardOverviewPage() {
       tone: 'green',
     },
     {
-      label: 'Live status checks',
-      value: 0,
-      note: 'Current tender status unverified',
-      icon: 'schemes',
-      tone: 'amber',
-    },
-    {
       label: 'Saved tenders',
       value: savedTenderIds.length,
-      note: user ? 'Saved to your account' : 'Sign in to save tenders',
+      note: savedTenderMode === 'account' ? 'Saved to your account' : 'Demo saves in this browser',
       icon: 'saved',
       tone: 'purple',
     },
@@ -85,14 +76,11 @@ function DashboardOverviewPage() {
         <div>
           <span className="dashboard-eyebrow">Public read-only demo</span>
           <h2>Government tender records</h2>
-          <p>
-            Browse source-verified GeM documents. Current open or closed status
-            has not been independently checked.
-          </p>
+          <p>Browse the five source-verified GeM documents included in this demo.</p>
         </div>
         <span className="illustrative-badge">
           <CheckCircle2 aria-hidden="true" />
-          Live status unverified
+          Source documents verified
         </span>
       </section>
 
@@ -135,7 +123,6 @@ function DashboardOverviewPage() {
                     isSaving={savingTenderReference === tender.reference}
                     key={tender.id}
                     onToggleSave={() => toggleSavedTender(tender)}
-                    showSave={Boolean(user)}
                     tender={tender}
                   />
                 ))}
@@ -154,14 +141,14 @@ function DashboardOverviewPage() {
             </div>
             <p className="profile-completion-help">
               {user
-                ? 'Manage your business details and personalized features.'
-                : 'Sign in to manage your profile and saved tenders. Public tender browsing remains available.'}
+                ? 'Edit your account profile or switch to a browser-only demo profile if the backend is unavailable.'
+                : 'Create or edit a browser-only demo profile; no sign-in is needed.'}
             </p>
             <Link
               className="profile-complete-button"
-              to={user ? '/dashboard/profile' : '/dashboard/tenders'}
+              to="/dashboard/profile"
             >
-              {user ? 'Manage Business Profile' : 'Browse Tenders'}
+              Manage Business Profile
               <ArrowRight aria-hidden="true" size={16} />
             </Link>
           </section>
@@ -173,7 +160,7 @@ function DashboardOverviewPage() {
               </div>
             </div>
             <div className="quick-actions-list">
-              {visibleQuickActions.map(({ label, detail, to, icon: Icon }) => (
+              {quickActions.map(({ label, detail, to, icon: Icon }) => (
                 <Link className="quick-action" key={to} to={to}>
                   <span className="quick-action-icon">
                     <Icon aria-hidden="true" />

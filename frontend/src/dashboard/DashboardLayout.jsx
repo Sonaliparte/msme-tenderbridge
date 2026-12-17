@@ -10,6 +10,15 @@ import {
   toBusinessesTableDraft,
 } from './profile/businessProfileModel'
 import {
+  defaultDemoPreferences,
+  loadDemoPreferences,
+  loadDemoProfile,
+  loadDemoTenderReferences,
+  saveDemoPreferences as persistDemoPreferences,
+  saveDemoProfile,
+  saveDemoTenderReferences,
+} from './demoWorkspaceStorage'
+import {
   publicTenderBridgeRequest,
   tenderBridgeRequest,
 } from '../api/tenderBridgeApi'
@@ -23,6 +32,13 @@ const pageTitles = {
   '/dashboard/schemes': 'Government Schemes',
   '/dashboard/profile': 'Business Profile',
   '/dashboard/settings': 'Settings',
+  '/dashboard/opportunities': 'Discover My Opportunities',
+}
+const DEMO_OWNER_ID = '__demo__'
+
+function getDemoSavedRecords(references) {
+  const savedReferences = new Set(references)
+  return verifiedDemoTenders.filter((tender) => savedReferences.has(tender.reference))
 }
 
 function DashboardLayout() {
@@ -33,6 +49,7 @@ function DashboardLayout() {
   const [savedTenderIds, setSavedTenderIds] = useState([])
   const [savedTenderRecords, setSavedTenderRecords] = useState([])
   const [savedTenderOwnerId, setSavedTenderOwnerId] = useState(null)
+  const [savedTenderMode, setSavedTenderMode] = useState('demo')
   const [savingTenderReference, setSavingTenderReference] = useState('')
   const [personalActionError, setPersonalActionError] = useState('')
   const [databaseStatus, setDatabaseStatus] = useState(null)
@@ -42,7 +59,11 @@ function DashboardLayout() {
   const [savedBusinessProfile, setSavedBusinessProfile] = useState(null)
   const [businessProfileRecord, setBusinessProfileRecord] = useState(null)
   const [businessProfileOwnerId, setBusinessProfileOwnerId] = useState(null)
+  const [businessProfileMode, setBusinessProfileMode] = useState('demo')
   const [businessProfileLoadState, setBusinessProfileLoadState] = useState(null)
+  const [demoPreferences, setDemoPreferences] = useState(
+    () => loadDemoPreferences().value ?? defaultDemoPreferences,
+  )
   const location = useLocation()
   const navigate = useNavigate()
   const { pathname } = location
@@ -70,30 +91,71 @@ function DashboardLayout() {
 
   useEffect(() => {
     const accessToken = session?.access_token
-    if (!accessToken || !user?.id) return undefined
-
     const controller = new AbortController()
+    const ownerId = user?.id ?? DEMO_OWNER_ID
+    const localProfile = loadDemoProfile()
+    const localTenderReferences = loadDemoTenderReferences()
+    const localPreferences = loadDemoPreferences()
+
+    if (!user || !accessToken) {
+      setBusinessProfileOwnerId(DEMO_OWNER_ID)
+      setBusinessProfileRecord(null)
+      setBusinessProfileMode('demo')
+      setBusinessProfileDraft(localProfile.value)
+      setSavedBusinessProfile(localProfile.isSaved
+        ? cloneBusinessProfile(localProfile.value)
+        : null)
+      setBusinessProfileLoadState({
+        userId: DEMO_OWNER_ID,
+        status: 'loaded',
+        error: localProfile.error,
+      })
+      const demoRecords = getDemoSavedRecords(localTenderReferences.value)
+      setSavedTenderOwnerId(DEMO_OWNER_ID)
+      setSavedTenderMode('demo')
+      setSavedTenderRecords(demoRecords)
+      setSavedTenderIds(demoRecords.map((tender) => tender.reference))
+      setPersonalActionError([
+        localTenderReferences.error,
+        localPreferences.error,
+      ].filter(Boolean).join(' '))
+      return () => controller.abort()
+    }
+
+    setBusinessProfileOwnerId(ownerId)
+    setSavedTenderOwnerId(ownerId)
+    setBusinessProfileMode('account')
+    setSavedTenderMode('account')
+    setPersonalActionError('')
 
     tenderBridgeRequest('/api/businesses', accessToken, { signal: controller.signal })
       .then(({ businesses }) => {
         const record = businesses?.[0] ?? null
         const profile = fromBusinessesTableRecord(record)
-        setBusinessProfileOwnerId(user.id)
+        setBusinessProfileOwnerId(ownerId)
         setBusinessProfileRecord(record)
+        setBusinessProfileMode('account')
         setBusinessProfileDraft(profile)
         setSavedBusinessProfile(record ? cloneBusinessProfile(profile) : null)
-        setBusinessProfileLoadState({ userId: user.id, status: 'loaded' })
+        setBusinessProfileLoadState({ userId: ownerId, status: 'loaded', error: '' })
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setBusinessProfileOwnerId(user.id)
+          const fallback = loadDemoProfile()
+          setBusinessProfileOwnerId(ownerId)
           setBusinessProfileRecord(null)
-          setBusinessProfileDraft(createEmptyBusinessProfile())
-          setSavedBusinessProfile(null)
+          setBusinessProfileMode('demo')
+          setBusinessProfileDraft(fallback.value)
+          setSavedBusinessProfile(fallback.isSaved
+            ? cloneBusinessProfile(fallback.value)
+            : null)
           setBusinessProfileLoadState({
-            userId: user.id,
-            status: 'error',
-            error: error.message,
+            userId: ownerId,
+            status: 'demo',
+            error: [
+              `Account profile unavailable: ${error.message}`,
+              fallback.error,
+            ].filter(Boolean).join(' '),
           })
         }
       })
@@ -101,22 +163,30 @@ function DashboardLayout() {
     tenderBridgeRequest('/api/saved/tenders', accessToken, { signal: controller.signal })
       .then(({ tenders }) => {
         const records = Array.isArray(tenders) ? tenders : []
-        setSavedTenderOwnerId(user.id)
+        setSavedTenderOwnerId(ownerId)
+        setSavedTenderMode('account')
         setSavedTenderRecords(records)
         setSavedTenderIds(records.map((tender) => tender.reference).filter(Boolean))
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setPersonalActionError(error.message)
+        if (!controller.signal.aborted) {
+          const fallback = loadDemoTenderReferences()
+          const records = getDemoSavedRecords(fallback.value)
+          setSavedTenderOwnerId(ownerId)
+          setSavedTenderMode('demo')
+          setSavedTenderRecords(records)
+          setSavedTenderIds(records.map((tender) => tender.reference))
+          setPersonalActionError([
+            `Account saved tenders unavailable: ${error.message} Showing browser demo saves.`,
+            fallback.error,
+          ].filter(Boolean).join(' '))
+        }
       })
 
     return () => controller.abort()
-  }, [session?.access_token, user?.id])
+  }, [session?.access_token, user, user?.id])
 
   const toggleSavedTender = async (tender) => {
-    if (!user || !session?.access_token) {
-      navigate('/login', { state: { from: location } })
-      return
-    }
     const identity = {
       source_portal: tender.sourcePortal,
       official_tender_reference: tender.reference,
@@ -126,11 +196,29 @@ function DashboardLayout() {
       return
     }
 
-    const hasSaved = savedTenderOwnerId === user.id
+    const ownerId = user?.id ?? DEMO_OWNER_ID
+    const hasSaved = savedTenderOwnerId === ownerId
       && savedTenderIds.includes(tender.reference)
     setSavingTenderReference(tender.reference)
     setPersonalActionError('')
     try {
+      if (!user || savedTenderMode === 'demo') {
+        const nextReferences = hasSaved
+          ? savedTenderIds.filter((reference) => reference !== tender.reference)
+          : [...savedTenderIds, tender.reference]
+        const saved = saveDemoTenderReferences(nextReferences)
+        if (saved.error) throw new Error(saved.error)
+        const records = getDemoSavedRecords(nextReferences)
+        setSavedTenderOwnerId(ownerId)
+        setSavedTenderMode('demo')
+        setSavedTenderIds(records.map((record) => record.reference))
+        setSavedTenderRecords(records)
+        return
+      }
+      if (!session?.access_token) {
+        navigate('/login', { state: { from: location } })
+        return
+      }
       if (hasSaved) {
         await tenderBridgeRequest('/api/saved/tenders', session.access_token, {
           method: 'DELETE',
@@ -146,11 +234,12 @@ function DashboardLayout() {
           body: identity,
         })
         setSavedTenderIds((current) =>
-          savedTenderOwnerId === user.id && current.includes(tender.reference)
+          savedTenderOwnerId === ownerId && current.includes(tender.reference)
             ? current
-            : [...(savedTenderOwnerId === user.id ? current : []), tender.reference],
+            : [...(savedTenderOwnerId === ownerId ? current : []), tender.reference],
         )
-        setSavedTenderOwnerId(user.id)
+        setSavedTenderOwnerId(ownerId)
+        setSavedTenderMode('account')
         setSavedTenderRecords((current) =>
           current.some((saved) => saved.reference === tender.reference)
             ? current
@@ -167,6 +256,22 @@ function DashboardLayout() {
   const closeSidebar = () => setSidebarOpen(false)
 
   const saveBusinessProfile = async (profile) => {
+    if (!user || businessProfileMode === 'demo') {
+      const saved = saveDemoProfile(profile)
+      if (saved.error) throw new Error(saved.error)
+      const normalizedProfile = cloneBusinessProfile(profile)
+      setBusinessProfileOwnerId(user?.id ?? DEMO_OWNER_ID)
+      setBusinessProfileRecord(null)
+      setBusinessProfileMode('demo')
+      setBusinessProfileDraft(normalizedProfile)
+      setSavedBusinessProfile(cloneBusinessProfile(normalizedProfile))
+      setBusinessProfileLoadState({
+        userId: user?.id ?? DEMO_OWNER_ID,
+        status: 'loaded',
+        error: '',
+      })
+      return { mode: 'demo' }
+    }
     if (!session?.access_token || !user?.id) {
       navigate('/login', { state: { from: location } })
       throw new Error('Sign in to save your business profile.')
@@ -189,44 +294,55 @@ function DashboardLayout() {
     setBusinessProfileDraft(savedProfile)
     setSavedBusinessProfile(cloneBusinessProfile(savedProfile))
     setBusinessProfileLoadState({ userId: user.id, status: 'loaded' })
-    return record
+    setBusinessProfileMode('account')
+    return { mode: 'account', record }
   }
 
   const cancelBusinessProfile = () => {
+    const ownerId = user?.id ?? DEMO_OWNER_ID
     setBusinessProfileDraft(
       cloneBusinessProfile(
-        businessProfileOwnerId === user?.id
+        businessProfileOwnerId === ownerId
           ? savedBusinessProfile ?? createEmptyBusinessProfile()
           : createEmptyBusinessProfile(),
       ),
     )
   }
 
-  const activeProfileOwner = businessProfileOwnerId === user?.id
-  const activeTenderOwner = savedTenderOwnerId === user?.id
-  const businessProfileLoading = Boolean(user)
-    && businessProfileLoadState?.userId !== user.id
-  const businessProfileError = user
-    && businessProfileLoadState?.userId === user.id
+  const saveDemoPreferences = (preferences) => {
+    const saved = persistDemoPreferences(preferences)
+    if (saved.error) throw new Error(saved.error)
+    setDemoPreferences({
+      useProfileForSearch: preferences.useProfileForSearch === true,
+      showMatchEvidence: preferences.showMatchEvidence !== false,
+    })
+    setPersonalActionError('')
+  }
+
+  const ownerId = user?.id ?? DEMO_OWNER_ID
+  const activeProfileOwner = businessProfileOwnerId === ownerId
+  const activeTenderOwner = savedTenderOwnerId === ownerId
+  const businessProfileLoading = businessProfileLoadState?.userId !== ownerId
+  const businessProfileError = businessProfileLoadState?.userId === ownerId
     ? businessProfileLoadState?.error ?? ''
     : ''
 
   const databaseMessage =
     pathname === '/dashboard/profile'
-      ? user
-        ? 'Your business profile is loaded and saved through the authenticated backend; Supabase database access is checked below.'
-      : 'Sign in to manage your business profile. The public tender demo remains available.'
+      ? businessProfileMode === 'demo'
+      ? 'Demo business profile is editable and stored in this browser only. Do not enter real registration or tax identifiers.'
+      : 'Your business profile is loaded and saved through the authenticated backend; Supabase database access is checked below.'
       : databaseStatus?.database === 'schema_unavailable'
-        ? 'Supabase tender tables are unavailable (PGRST205). Showing local verified GeM seed records; no records have been inserted into Supabase. Live status is unverified.'
+        ? 'Supabase tender tables are unavailable (PGRST205). Showing local verified GeM seed records; no records have been inserted into Supabase.'
         : databaseStatus?.status === 'connected'
-          ? 'Read-only demo using verified GeM seed records. Current tender status has not been independently checked.'
+            ? 'Read-only demo using verified GeM seed records.'
           : databaseStatus?.status === 'not_configured'
-            ? 'Supabase is not configured. Showing local verified GeM seed records; current tender status is unverified.'
+              ? 'Supabase is not configured. Showing local verified GeM seed records.'
             : databaseStatus?.status === 'backend_unavailable'
-              ? 'Backend is unavailable. Showing frontend-bundled GeM seed records; Param 2 search needs the backend. Current tender status is unverified.'
+                ? 'Backend is unavailable. Showing frontend-bundled GeM seed records; Param 2 search needs the backend.'
             : databaseStatus
-                  ? 'Supabase connection is unavailable. Showing frontend-bundled GeM seed records; current tender status is unverified.'
-                  : 'Checking Supabase connectivity. Showing frontend-bundled GeM seed records; current tender status is unverified.'
+                    ? 'Supabase connection is unavailable. Showing frontend-bundled GeM seed records.'
+                    : 'Checking Supabase connectivity. Showing frontend-bundled GeM seed records.'
 
   return (
     <div className="dashboard-shell">
@@ -267,7 +383,9 @@ function DashboardLayout() {
               personalActionError,
               businessProfileLoading,
               businessProfileRecord: activeProfileOwner ? businessProfileRecord : null,
+              businessProfileMode,
               databaseStatus,
+              demoPreferences,
               demoError,
               demoLoading,
               demoTenders,
@@ -276,6 +394,8 @@ function DashboardLayout() {
                 : createEmptyBusinessProfile(),
               cancelBusinessProfile,
               saveBusinessProfile,
+              saveDemoPreferences,
+              savedTenderMode,
               savedBusinessProfile: activeProfileOwner ? savedBusinessProfile : null,
               setBusinessProfileDraft,
               toggleSavedTender,

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import Button from '../../components/Button'
-import { publicTenderBridgeRequest } from '../../api/tenderBridgeApi'
+import { searchDemoTenders } from '../../api/tenderBridgeApi'
+import { buildStructuredProfileQuery } from '../profile/businessProfileModel'
 import TenderCard from '../components/TenderCard'
 
 function TendersPage() {
@@ -18,11 +19,20 @@ function TendersPage() {
     personalActionError,
     savedTenderIds,
     savingTenderReference,
+    savedBusinessProfile,
+    demoPreferences,
     toggleSavedTender,
   } = useOutletContext()
+  const [useSavedProfileOverride, setUseSavedProfileOverride] = useState(null)
+  const useSavedProfile = useSavedProfileOverride
+    ?? (demoPreferences.useProfileForSearch && Boolean(savedBusinessProfile))
+
   const handleSemanticSearch = async (event) => {
     event.preventDefault()
-    if (!semanticQuery.trim()) {
+    const searchText = useSavedProfile
+      ? buildStructuredProfileQuery(savedBusinessProfile, semanticQuery)
+      : semanticQuery.trim()
+    if (!searchText) {
       setSemanticError('Enter a business description or product query to search.')
       return
     }
@@ -30,16 +40,7 @@ function TendersPage() {
     setSemanticLoading(true)
     setSemanticError('')
     try {
-      const payload = await publicTenderBridgeRequest('/api/demo/search', {
-        method: 'POST',
-        body: {
-          query: semanticQuery.trim(),
-          limit: 5,
-        },
-      })
-      if (!Array.isArray(payload.results)) {
-        throw new Error('Semantic search returned an invalid result list.')
-      }
+      const payload = await searchDemoTenders(searchText, { limit: 5 })
       setSemanticResults(payload.results)
     } catch (error) {
       setSemanticError(error.message)
@@ -74,7 +75,6 @@ function TendersPage() {
         <h2>Find Tenders</h2>
         <p>
           Search the five GeM tender records included for this read-only demo.
-          Their current live status is unverified.
         </p>
       </section>
       <section aria-labelledby="semantic-search-heading" className="quick-actions-card">
@@ -86,9 +86,25 @@ function TendersPage() {
         </div>
         <p>
           Compare a query in any of 22 languages total, including English, against
-          the five verified seed tenders using BharatGen Param 2. First search may
-          take longer while tender embeddings are cached on the backend.
+          the five verified seed tenders using BharatGen Param 2. You can optionally
+          include the structured fields from your saved business profile. First
+          search may take longer while tender embeddings are cached on the backend.
         </p>
+        {savedBusinessProfile ? (
+          <label className="certification-option">
+            <input
+              checked={useSavedProfile}
+              onChange={(event) => setUseSavedProfileOverride(event.target.checked)}
+              type="checkbox"
+            />
+            <span className="custom-checkbox" />
+            <span>Use my saved business profile (products, specifications, materials, capabilities, services, and locations)</span>
+          </label>
+        ) : (
+          <p className="profile-completion-help">
+            Want profile-based search? <Link to="/dashboard/profile">Create and save a demo business profile</Link>.
+          </p>
+        )}
         <form className="tender-search-toolbar" onSubmit={handleSemanticSearch}>
           <label className="dashboard-search-field">
             <Search aria-hidden="true" />
@@ -96,7 +112,9 @@ function TendersPage() {
             <input
               maxLength={10000}
               onChange={(event) => setSemanticQuery(event.target.value)}
-              placeholder="Describe what you make or supply"
+              placeholder={useSavedProfile
+                ? 'Optional: add a specific product or tender query'
+                : 'Describe what you make or supply'}
               value={semanticQuery}
             />
           </label>
@@ -129,13 +147,14 @@ function TendersPage() {
                     isSaving={savingTenderReference === tender.reference}
                     key={tender.id}
                     onToggleSave={() => toggleSavedTender(tender)}
+                    showMatchEvidence={demoPreferences.showMatchEvidence}
                     tender={tender}
                   />
                 ))}
               </div>
             ) : (
               <div className="dashboard-empty-state">
-                <h3>No database tenders matched</h3>
+                <h3>No demo tenders matched</h3>
                 <p>No tenders were returned for this search.</p>
               </div>
             )}

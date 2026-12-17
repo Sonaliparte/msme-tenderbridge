@@ -18,6 +18,10 @@ const businessProfileMigrationUrl = new URL(
   "../../supabase/migrations/20261217110000_business_profile_details.sql",
   import.meta.url
 );
+const businessProfileSearchDetailsMigrationUrl = new URL(
+  "../../supabase/migrations/20261217153000_business_profile_search_details.sql",
+  import.meta.url
+);
 
 test("tender identity migration adds required tender metadata and stable uniqueness", async () => {
   const migration = await readFile(migrationUrl, "utf8");
@@ -164,5 +168,20 @@ test("business profile migration adds the fields used by profile persistence", a
   assert.doesNotMatch(migration, /\b(?:DROP TABLE|DROP COLUMN|DELETE FROM)\b/i);
   assert.ok(
     businessProfileMigrationUrl.pathname.localeCompare(tenderDocumentsMigrationUrl.pathname) > 0
+  );
+});
+
+test("structured business profile migration adds a non-destructive JSONB details column", async () => {
+  const migration = await readFile(businessProfileSearchDetailsMigrationUrl, "utf8");
+
+  assert.match(
+    migration,
+    /ADD COLUMN IF NOT EXISTS profile_details JSONB NOT NULL DEFAULT '\{\}'::jsonb/i
+  );
+  assert.doesNotMatch(migration, /\b(?:DROP TABLE|DROP COLUMN|DELETE FROM)\b/i);
+  assert.ok(
+    businessProfileSearchDetailsMigrationUrl.pathname.localeCompare(
+      businessProfileMigrationUrl.pathname
+    ) > 0
   );
 });

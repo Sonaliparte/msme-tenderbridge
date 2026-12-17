@@ -122,27 +122,126 @@ export function createEmptyBusinessProfile() {
       custom: [],
       customInput: '',
     },
+    profileDetails: {
+      manufacturingSector: '',
+      productDetails: [],
+      rawMaterials: [],
+      manufacturingCapabilities: [],
+      serviceAreas: [],
+      udyamStatus: '',
+      enterpriseCategory: '',
+      startupRecognition: '',
+      oemDealerStatus: '',
+      previousGovernmentTenderExperience: '',
+      previousGovernmentTenderDetails: '',
+      languages: [],
+    },
     description: '',
   }
 }
 
 export function cloneBusinessProfile(profile) {
+  const defaults = createEmptyBusinessProfile()
+  const stringArray = (value) => (
+    Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
+  )
   return {
+    ...defaults,
     ...profile,
-    businessInformation: { ...profile.businessInformation },
-    location: { ...profile.location },
-    productsServices: {
-      ...profile.productsServices,
-      products: [...profile.productsServices.products],
-      productKeywords: [...profile.productsServices.productKeywords],
+    businessInformation: {
+      ...defaults.businessInformation,
+      ...profile.businessInformation,
     },
-    financialInformation: { ...profile.financialInformation },
+    location: {
+      ...defaults.location,
+      ...profile.location,
+    },
+    productsServices: {
+      ...defaults.productsServices,
+      ...profile.productsServices,
+      products: stringArray(profile.productsServices?.products),
+      productKeywords: stringArray(profile.productsServices?.productKeywords),
+    },
+    financialInformation: {
+      ...defaults.financialInformation,
+      ...profile.financialInformation,
+    },
     certifications: {
-      selected: [...profile.certifications.selected],
-      custom: [...profile.certifications.custom],
-      customInput: profile.certifications.customInput,
+      ...defaults.certifications,
+      ...profile.certifications,
+      selected: stringArray(profile.certifications?.selected),
+      custom: stringArray(profile.certifications?.custom),
+    },
+    profileDetails: {
+      ...defaults.profileDetails,
+      ...profile.profileDetails,
+      manufacturingSector: typeof profile.profileDetails?.manufacturingSector === 'string'
+        ? profile.profileDetails.manufacturingSector
+        : '',
+      productDetails: Array.isArray(profile.profileDetails?.productDetails)
+        ? profile.profileDetails.productDetails.map((product) => ({
+          name: typeof product?.name === 'string' ? product.name : '',
+          category: typeof product?.category === 'string' ? product.category : '',
+          specifications: typeof product?.specifications === 'string'
+            ? product.specifications
+            : '',
+        }))
+        : [],
+      rawMaterials: stringArray(profile.profileDetails?.rawMaterials),
+      manufacturingCapabilities: stringArray(
+        profile.profileDetails?.manufacturingCapabilities,
+      ),
+      serviceAreas: stringArray(profile.profileDetails?.serviceAreas),
+      languages: stringArray(profile.profileDetails?.languages),
     },
   }
+}
+
+export function normalizeBusinessProfile(profile) {
+  return cloneBusinessProfile(profile && typeof profile === 'object' ? profile : {})
+}
+
+export function buildStructuredProfileQuery(profile, userQuery = '') {
+  const normalizedProfile = normalizeBusinessProfile(profile)
+  const { location, productsServices, financialInformation, profileDetails } =
+    normalizedProfile
+  const products = profileDetails.productDetails
+    .map(({ name, category, specifications }) => [name, category, specifications]
+      .filter(Boolean)
+      .join(' — '))
+  const fields = [
+    userQuery,
+    normalizedProfile.description,
+    productsServices.industry,
+    profileDetails.manufacturingSector,
+    productsServices.businessCategory,
+    ...products,
+    ...profileDetails.rawMaterials,
+    ...profileDetails.manufacturingCapabilities,
+    productsServices.servicesOffered,
+    financialInformation.manufacturingCapacity
+      ? `${financialInformation.manufacturingCapacity} ${financialInformation.manufacturingCapacityUnit}`
+      : '',
+    [location.city, location.district, location.state, ...profileDetails.serviceAreas]
+      .filter(Boolean)
+      .join(', '),
+    profileDetails.enterpriseCategory,
+    profileDetails.udyamStatus,
+    profileDetails.startupRecognition,
+    profileDetails.oemDealerStatus,
+    ...profile.certifications.selected,
+    ...profile.certifications.custom,
+    financialInformation.annualTurnoverRange,
+    financialInformation.yearsOfExperience
+      ? `${financialInformation.yearsOfExperience} years experience`
+      : '',
+    profileDetails.previousGovernmentTenderExperience,
+    profileDetails.previousGovernmentTenderDetails,
+    ...profileDetails.languages,
+    ...productsServices.productKeywords,
+  ]
+  const uniqueFields = [...new Set(fields.map((value) => value.trim()).filter(Boolean))]
+  return uniqueFields.join('\n').slice(0, 9000)
 }
 
 export function getProfileCompletion(profile) {
@@ -178,9 +277,12 @@ export function getProfileCompletion(profile) {
       complete: Boolean(
         profile.productsServices.industry &&
           profile.productsServices.businessCategory.trim() &&
-          profile.productsServices.products.length,
+          profile.profileDetails.manufacturingSector.trim() &&
+          profile.profileDetails.productDetails.some(
+            (product) => product.name.trim() && product.category.trim(),
+          ),
       ),
-      guidance: 'Choose an industry and category, then add a manufactured product.',
+      guidance: 'Choose an industry and sector, then add a product name and category.',
     },
     {
       key: 'financialInformation',
@@ -209,6 +311,23 @@ export function getProfileCompletion(profile) {
       complete: profile.description.trim().length >= 30,
       guidance: 'Write at least 30 characters about your products and capabilities.',
     },
+    {
+      key: 'profileDetails',
+      label: 'Additional business details',
+      required: false,
+      complete: Boolean(
+        profile.profileDetails.rawMaterials.length
+          || profile.profileDetails.manufacturingCapabilities.length
+          || profile.profileDetails.serviceAreas.length
+          || profile.profileDetails.languages.length
+          || profile.profileDetails.udyamStatus
+          || profile.profileDetails.enterpriseCategory
+          || profile.profileDetails.startupRecognition
+          || profile.profileDetails.oemDealerStatus
+          || profile.profileDetails.previousGovernmentTenderExperience,
+      ),
+      guidance: 'Add optional registrations, capabilities, languages, or service areas.',
+    },
   ]
 
   const requiredSections = sections.filter((section) => section.required)
@@ -226,6 +345,7 @@ export function getProfileCompletion(profile) {
 export function validateBusinessProfile(profile) {
   const errors = {}
   const { businessInformation, location, productsServices, financialInformation } = profile
+  const details = profile.profileDetails
 
   if (!businessInformation.legalName.trim()) {
     errors.legalName = 'Enter the legal business name.'
@@ -258,12 +378,28 @@ export function validateBusinessProfile(profile) {
   if (!location.fullAddress.trim()) errors.fullAddress = 'Enter the full business address.'
 
   if (!productsServices.industry) errors.industry = 'Select the main industry.'
+  if (!details.manufacturingSector.trim()) {
+    errors.manufacturingSector = 'Enter the manufacturing sector.'
+  }
   if (!productsServices.businessCategory.trim()) {
     errors.businessCategory = 'Enter a business category.'
   }
-  if (!productsServices.products.length) {
-    errors.products = 'Add at least one product manufactured.'
+  if (!details.productDetails.length) {
+    errors.productDetails = 'Add at least one product with its exact name and category.'
   }
+  details.productDetails.forEach((product, index) => {
+    if (!product.name.trim()) {
+      errors[`productDetails_${index}_name`] = 'Enter the exact product name.'
+    }
+    if (!product.category.trim()) {
+      errors[`productDetails_${index}_category`] = 'Enter the product category.'
+    }
+    if (product.name.length > 200 || product.category.length > 200
+      || product.specifications.length > 1000) {
+      errors[`productDetails_${index}_specifications`] =
+        'Product details must be shorter than the allowed limits.'
+    }
+  })
 
   if (!financialInformation.annualTurnoverRange) {
     errors.annualTurnoverRange = 'Select an annual turnover range.'
@@ -302,6 +438,7 @@ export function validateBusinessProfile(profile) {
 
 export function toBusinessesTableDraft(profile) {
   const { businessInformation, location, productsServices, financialInformation } = profile
+  const details = profile.profileDetails
   const capacity =
     financialInformation.manufacturingCapacity === ''
       ? null
@@ -327,7 +464,9 @@ export function toBusinessesTableDraft(profile) {
     pin_code: location.pinCode.trim() || null,
     full_address: location.fullAddress.trim() || null,
     description: profile.description.trim() || null,
-    products: [...productsServices.products],
+    products: details.productDetails.length
+      ? details.productDetails.map((product) => product.name.trim()).filter(Boolean)
+      : [...productsServices.products],
     industry: productsServices.industry || null,
     business_category: productsServices.businessCategory.trim() || null,
     services_offered: productsServices.servicesOffered.trim() || null,
@@ -343,12 +482,44 @@ export function toBusinessesTableDraft(profile) {
     monthly_production_capacity: capacity,
     monthly_production_capacity_unit:
       financialInformation.manufacturingCapacityUnit.trim() || null,
+    profile_details: {
+      manufacturingSector: details.manufacturingSector.trim(),
+      productDetails: details.productDetails.map((product) => ({
+        name: product.name.trim(),
+        category: product.category.trim(),
+        specifications: product.specifications.trim(),
+      })),
+      rawMaterials: [...details.rawMaterials],
+      manufacturingCapabilities: [...details.manufacturingCapabilities],
+      serviceAreas: [...details.serviceAreas],
+      udyamStatus: details.udyamStatus,
+      enterpriseCategory: details.enterpriseCategory,
+      startupRecognition: details.startupRecognition,
+      oemDealerStatus: details.oemDealerStatus,
+      previousGovernmentTenderExperience: details.previousGovernmentTenderExperience,
+      previousGovernmentTenderDetails: details.previousGovernmentTenderDetails.trim(),
+      languages: [...details.languages],
+    },
   }
 }
 
 export function fromBusinessesTableRecord(record) {
   const profile = createEmptyBusinessProfile()
   if (!record) return profile
+  const details = record.profile_details && typeof record.profile_details === 'object'
+    ? record.profile_details
+    : {}
+  const storedProducts = Array.isArray(record.products) ? [...record.products] : []
+  const productDetails = Array.isArray(details.productDetails)
+    ? details.productDetails.map((product) => ({
+      name: product.name ?? '',
+      category: product.category ?? '',
+      specifications: product.specifications ?? '',
+    }))
+    : storedProducts.map((name) => ({ name, category: '', specifications: '' }))
+  const products = storedProducts.length
+    ? storedProducts
+    : productDetails.map((product) => product.name).filter(Boolean)
 
   return {
     businessInformation: {
@@ -371,7 +542,7 @@ export function fromBusinessesTableRecord(record) {
     productsServices: {
       industry: record.industry ?? '',
       businessCategory: record.business_category ?? '',
-      products: Array.isArray(record.products) ? [...record.products] : [],
+      products,
       productInput: '',
       servicesOffered: record.services_offered ?? '',
       productKeywords: Array.isArray(record.product_keywords)
@@ -396,6 +567,17 @@ export function fromBusinessesTableRecord(record) {
         ? [...record.custom_certifications]
         : [],
       customInput: '',
+    },
+    profileDetails: {
+      ...profile.profileDetails,
+      ...details,
+      productDetails,
+      rawMaterials: Array.isArray(details.rawMaterials) ? [...details.rawMaterials] : [],
+      manufacturingCapabilities: Array.isArray(details.manufacturingCapabilities)
+        ? [...details.manufacturingCapabilities]
+        : [],
+      serviceAreas: Array.isArray(details.serviceAreas) ? [...details.serviceAreas] : [],
+      languages: Array.isArray(details.languages) ? [...details.languages] : [],
     },
     description: record.description ?? '',
   }

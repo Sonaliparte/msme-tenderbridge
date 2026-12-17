@@ -15,6 +15,7 @@ function TenderCard({
   isSaving = false,
   onToggleSave,
   showSave = true,
+  showMatchEvidence = true,
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const unavailable = 'Not listed in source'
@@ -22,10 +23,6 @@ function TenderCard({
     tender.verificationStatus === 'verified_official_document'
       ? 'Official document verified'
       : 'Source verification unavailable'
-  const liveStatusLabel =
-    tender.liveStatus && tender.liveStatus !== 'unknown'
-      ? `Live status ${tender.liveStatus}`
-      : 'Live status unverified'
   const sourceRecordLabel =
     tender.isDemoData === true ? 'demo seed record' : 'database tender record'
 
@@ -44,11 +41,11 @@ function TenderCard({
               {tender.verificationDate ? ` · Verified ${tender.verificationDate}` : ''}
             </p>
           </div>
-          <span className="semantic-badge">
-            {typeof tender.similarity === 'number'
-              ? `Cosine similarity ${tender.similarity.toFixed(3)}`
-              : liveStatusLabel}
-          </span>
+          {typeof tender.similarity === 'number' && (
+            <span className="semantic-badge">
+              Relevance {tender.similarity.toFixed(3)}
+            </span>
+          )}
         </div>
         <div className="tender-metadata">
           <span>
@@ -103,6 +100,29 @@ function TenderCard({
             )}
           </div>
         </div>
+        {showMatchEvidence && tender.matchReasons?.length > 0 && (
+          <section aria-label="Tender matching evidence" className="tender-match-evidence">
+            <strong>Matching evidence from the tender</strong>
+            <p>
+              Relevance ranks meaning; these source excerpts help explain what to review.
+              They are not an eligibility decision.
+            </p>
+            <ul>
+              {tender.matchReasons.map((reason, index) => (
+                <li key={`${reason.sourceType}-${index}`}>
+                  <span>{reason.sourceType}: </span>
+                  <q>{reason.text}</q>
+                  {reason.matchedTerms?.length > 0 && (
+                    <small>Shared text: {reason.matchedTerms.join(', ')}</small>
+                  )}
+                  {reason.matchedTerms?.length === 0 && (
+                    <small>No exact shared words; this may be a cross-language semantic match.</small>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </article>
       {detailsOpen && (
         <div className="dashboard-modal-backdrop">
@@ -161,10 +181,6 @@ function TenderCard({
               <div>
                 <dt>Source PDF</dt>
                 <dd>{tender.sourceDocumentFilename || unavailable}</dd>
-              </div>
-              <div>
-                <dt>Current tender status</dt>
-                <dd>{liveStatusLabel.replace('Live status ', '')}</dd>
               </div>
               <div>
                 <dt>Official source URL</dt>
@@ -236,9 +252,7 @@ function TenderCard({
               {tender.isDemoData === true
                 ? 'This is a demo seed record extracted from an official GeM document.'
                 : 'This tender record comes from the application database.'}
-              {' '}Document verification does not confirm whether the tender is
-              currently open, closed, or cancelled. Confirm current details at the
-              official source.
+              {' '}Review the linked official source before acting on this record.
             </p>
           </section>
         </div>

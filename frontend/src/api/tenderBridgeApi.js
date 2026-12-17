@@ -1,4 +1,5 @@
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+const apiBaseUrl = (import.meta.env?.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+const pendingDemoSearches = new Map()
 
 export function getApiUrl(path) {
   if (typeof path !== 'string' || !path.startsWith('/')) {
@@ -9,6 +10,31 @@ export function getApiUrl(path) {
 
 export function publicTenderBridgeRequest(path, options = {}) {
   return request(path, options)
+}
+
+export async function searchDemoTenders(query, { limit = 5, signal } = {}) {
+  const search = async () => {
+    const payload = await publicTenderBridgeRequest('/api/demo/search', {
+      method: 'POST',
+      body: { query, limit },
+      signal,
+    })
+    if (!Array.isArray(payload.results)) {
+      throw new Error('Semantic search returned an invalid result list.')
+    }
+    return payload
+  }
+  if (signal) return search()
+
+  const key = JSON.stringify([query, limit])
+  const pending = pendingDemoSearches.get(key)
+  if (pending) return pending
+
+  const request = search().finally(() => {
+    if (pendingDemoSearches.get(key) === request) pendingDemoSearches.delete(key)
+  })
+  pendingDemoSearches.set(key, request)
+  return request
 }
 
 export function tenderBridgeRequest(path, accessToken, options = {}) {

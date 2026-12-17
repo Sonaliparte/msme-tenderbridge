@@ -34,11 +34,13 @@ const businessArrayFields = new Set([
   "product_keywords",
   "custom_certifications"
 ]);
+const businessJsonFields = new Set(["profile_details"]);
 const businessIntegerFields = new Set(["years_of_experience", "year_established"]);
 const businessNumberFields = new Set(["annual_turnover", "monthly_production_capacity"]);
 const businessFields = new Set([
   ...businessTextFields,
   ...businessArrayFields,
+  ...businessJsonFields,
   ...businessIntegerFields,
   ...businessNumberFields
 ]);
@@ -74,6 +76,7 @@ const businessSelect = [
   "annual_turnover_range",
   "employee_count_range",
   "custom_certifications",
+  "profile_details",
   "created_at",
   "updated_at"
 ].join(",");
@@ -222,9 +225,65 @@ async function searchDemoTenders(
     relevanceNote: "Cosine similarity is for discovery and is not an eligibility determination.",
     results: ranked.slice(0, limit).map(({ record, similarity }) => ({
       ...mapDemoTender(record),
-      similarity
+      similarity,
+      matchReasons: buildDemoMatchReasons(body.query.trim(), record)
     }))
   });
+}
+
+function buildDemoMatchReasons(query, record) {
+  const stopWords = new Set([
+    "and", "for", "from", "the", "with", "what", "make", "makes",
+    "business", "industry", "product", "products", "category", "search",
+    "profile", "manufacturing", "services", "service"
+  ]);
+  const queryTerms = new Set(
+    (query.normalize("NFKC").toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])
+      .filter((term) => !stopWords.has(term))
+  );
+  const evidence = [
+    { sourceType: "Product category", text: record.product_category },
+    ...(record.relevant_keywords ?? []).map((text) => ({
+      sourceType: "Tender keyword",
+      text
+    })),
+    ...(record.requirements ?? []).map((requirement) => ({
+      sourceType: "Requirement",
+      text: requirement.description
+    }))
+  ].filter((entry) => typeof entry.text === "string" && entry.text.trim());
+  const candidates = evidence.map((entry, index) => {
+    const sourceTerms = new Set(
+      entry.text.normalize("NFKC").toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []
+    );
+    return {
+      ...entry,
+      index,
+      matchedTerms: [...queryTerms].filter((term) => sourceTerms.has(term))
+    };
+  });
+  const hasTextOverlap = candidates.some((candidate) => candidate.matchedTerms.length);
+  const sourcePriority = new Map([
+    ["Product category", 0],
+    ["Tender keyword", 1],
+    ["Requirement", 2]
+  ]);
+  const selected = (hasTextOverlap
+    ? candidates.filter((candidate) => candidate.matchedTerms.length)
+    : candidates
+  )
+    .sort((left, right) =>
+      right.matchedTerms.length - left.matchedTerms.length
+      || sourcePriority.get(left.sourceType) - sourcePriority.get(right.sourceType)
+      || left.index - right.index
+    )
+    .slice(0, 4);
+
+  return selected.map(({ sourceType, text, matchedTerms }) => ({
+    sourceType,
+    text: text.length > 280 ? `${text.slice(0, 277)}...` : text,
+    matchedTerms
+  }));
 }
 
 async function readVerifiedTenderSeed() {
@@ -245,6 +304,9 @@ function mapDemoTender(record) {
     organization: record.issuing_organization ?? record.department ?? null,
     location: record.location ?? record.state ?? null,
     category: record.product_category ?? null,
+    relevantKeywords: Array.isArray(record.relevant_keywords)
+      ? record.relevant_keywords
+      : [],
     description: record.description ?? null,
     deadline: record.deadline ?? null,
     sourcePortal: record.source_portal,
@@ -581,6 +643,17 @@ function validateBusinessPayload(body, { requireName }) {
 
   const value = {};
   for (const [field, fieldValue] of Object.entries(body)) {
+    if (field === "profile_details") {
+      if (!isPlainObject(fieldValue)) {
+        return { error: "profile_details must be a JSON object" };
+      }
+      if (JSON.stringify(fieldValue).length > 50000) {
+        return { error: "profile_details must not exceed 50000 characters" };
+      }
+      value[field] = fieldValue;
+      continue;
+    }
+
     if (businessTextFields.has(field)) {
       if (fieldValue !== null && typeof fieldValue !== "string") {
         return { error: `${field} must be a string or null` };

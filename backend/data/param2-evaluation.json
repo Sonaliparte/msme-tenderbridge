@@ -1,0 +1,219 @@
+{
+  "description": "Small curated evaluation set. Profiles are synthetic fixtures, and labels are manual judgments against the five bundled GeM seed records; results are not a general accuracy claim.",
+  "labelSource": "manual_reviewer_assessment",
+  "profiles": [
+    {
+      "id": "marathi-industrial-water-pump-maker",
+      "language": "Marathi",
+      "descriptionOnlyQuery": "आम्ही औद्योगिक पाण्याचे पंप आणि त्यांचे भाग तयार करतो.",
+      "profile": {
+        "description": "आम्ही औद्योगिक पाण्याचे पंप आणि त्यांचे भाग तयार करतो.",
+        "productsServices": {
+          "industry": "औद्योगिक उपकरणे",
+          "businessCategory": "पंप उत्पादक",
+          "servicesOffered": "पंप स्थापना आणि देखभाल",
+          "productKeywords": []
+        },
+        "location": {
+          "city": "पुणे",
+          "district": "पुणे",
+          "state": "महाराष्ट्र"
+        },
+        "financialInformation": {
+          "yearsOfExperience": "8",
+          "annualTurnoverRange": "1-to-5-crore",
+          "manufacturingCapacity": "200",
+          "manufacturingCapacityUnit": "पंप प्रति महिना"
+        },
+        "certifications": {
+          "selected": ["ISO 9001"],
+          "custom": []
+        },
+        "profileDetails": {
+          "manufacturingSector": "जलव्यवस्थापन आणि औद्योगिक पंप",
+          "productDetails": [
+            {
+              "name": "औद्योगिक पाण्याचे पंप",
+              "category": "केंद्रापसारक पंप",
+              "specifications": "पॉलीप्रोपिलीन आवरण"
+            }
+          ],
+          "rawMaterials": ["पॉलीप्रोपिलीन", "स्टेनलेस स्टील"],
+          "manufacturingCapabilities": ["पंप असेंब्ली", "मशिनिंग", "गुणवत्ता चाचणी"],
+          "serviceAreas": ["महाराष्ट्र", "गोवा"],
+          "udyamStatus": "registered",
+          "enterpriseCategory": "small",
+          "startupRecognition": "not-sure",
+          "oemDealerStatus": "oem",
+          "previousGovernmentTenderExperience": "yes",
+          "previousGovernmentTenderDetails": "पाणी व्यवस्थापन उपकरणांचा पुरवठा",
+          "languages": ["मराठी", "हिंदी", "इंग्रजी"]
+        }
+      },
+      "labels": {
+        "GEM/2026/B/8359667": {
+          "label": "partially_relevant",
+          "rationale": "The source lists an Adblue pump module among vehicle stores, but the wider list is automotive spares rather than water pumps."
+        },
+        "GEM/2026/B/8259585": {
+          "label": "relevant",
+          "rationale": "The source specifically requests a polypropylene casing for a Leakless centrifugal pump."
+        },
+        "GEM/2026/B/8329154": {
+          "label": "relevant",
+          "rationale": "The source includes submersible pump sets and related pipes, cable, and installation work."
+        },
+        "GEM/2026/B/8317504": {
+          "label": "partially_relevant",
+          "rationale": "The source is for power-house equipment repair and maintenance services, adjacent to the fixture's pump services but not pump manufacture."
+        },
+        "GEM/2026/B/8344822": {
+          "label": "partially_relevant",
+          "rationale": "The source lists vane pump spares, but identifies them as automobile OEM spares."
+        }
+      }
+    },
+    {
+      "id": "hindi-submersible-pump-supplier",
+      "language": "Hindi",
+      "descriptionOnlyQuery": "हम सबमर्सिबल पंप सेट और उनके पुर्जे बनाते हैं तथा पाइप, केबल और रबर पैकिंग की आपूर्ति करते हैं।",
+      "profile": {
+        "description": "हम सबमर्सिबल पंप सेट और उनके पुर्जे बनाते हैं तथा पाइप, केबल और रबर पैकिंग की आपूर्ति करते हैं।",
+        "productsServices": {
+          "industry": "जल आपूर्ति उपकरण",
+          "businessCategory": "सबमर्सिबल पंप निर्माता और आपूर्तिकर्ता",
+          "servicesOffered": "पंप इंस्टॉलेशन और रखरखाव",
+          "productKeywords": []
+        },
+        "location": {
+          "city": "दिल्ली",
+          "district": "दिल्ली",
+          "state": "दिल्ली"
+        },
+        "financialInformation": {
+          "yearsOfExperience": "6",
+          "annualTurnoverRange": "25-lakh-to-1-crore",
+          "manufacturingCapacity": "100",
+          "manufacturingCapacityUnit": "पंप प्रति माह"
+        },
+        "certifications": {
+          "selected": [],
+          "custom": []
+        },
+        "profileDetails": {
+          "manufacturingSector": "सबमर्सिबल पंप और जल वितरण सामग्री",
+          "productDetails": [
+            {
+              "name": "सबमर्सिबल पंप सेट",
+              "category": "जल पंप",
+              "specifications": "50 मिमी जी आई पाइप, 4 वर्ग मिमी तांबे की मोटर केबल"
+            }
+          ],
+          "rawMaterials": ["जी आई पाइप", "तांबे का केबल", "रबर पैकिंग"],
+          "manufacturingCapabilities": ["पंप सेट असेंबली", "पाइप फिटिंग", "स्थापना"],
+          "serviceAreas": ["दिल्ली"],
+          "udyamStatus": "not-sure",
+          "enterpriseCategory": "micro",
+          "startupRecognition": "not-sure",
+          "oemDealerStatus": "both",
+          "previousGovernmentTenderExperience": "yes",
+          "previousGovernmentTenderDetails": "जल आपूर्ति उपकरणों की आपूर्ति",
+          "languages": ["हिंदी", "अंग्रेजी"]
+        }
+      },
+      "labels": {
+        "GEM/2026/B/8359667": {
+          "label": "irrelevant",
+          "rationale": "This GeM source is a mixed vehicle spare-parts store list and does not request submersible pump supply."
+        },
+        "GEM/2026/B/8259585": {
+          "label": "partially_relevant",
+          "rationale": "The source concerns a centrifugal pump casing, not a submersible pump set or its installation materials."
+        },
+        "GEM/2026/B/8329154": {
+          "label": "relevant",
+          "rationale": "The source names submersible pump sets, GI pipe, motor cable, and rubber packing."
+        },
+        "GEM/2026/B/8317504": {
+          "label": "partially_relevant",
+          "rationale": "The source is equipment repair and maintenance service procurement rather than a supply of submersible pumps."
+        },
+        "GEM/2026/B/8344822": {
+          "label": "irrelevant",
+          "rationale": "The source is for automobile OEM vane-pump spare kits, not water-distribution pump systems."
+        }
+      }
+    },
+    {
+      "id": "english-polypropylene-pump-casing-maker",
+      "language": "English",
+      "descriptionOnlyQuery": "We manufacture polypropylene casings for centrifugal water pumps.",
+      "profile": {
+        "description": "We manufacture polypropylene casings for centrifugal water pumps.",
+        "productsServices": {
+          "industry": "Industrial Equipment",
+          "businessCategory": "Pump component manufacturer",
+          "servicesOffered": "Pump assembly and testing",
+          "productKeywords": ["centrifugal pump casing"]
+        },
+        "location": {
+          "city": "Pune",
+          "district": "Pune",
+          "state": "Maharashtra"
+        },
+        "financialInformation": {
+          "yearsOfExperience": "10",
+          "annualTurnoverRange": "1-to-5-crore",
+          "manufacturingCapacity": "500",
+          "manufacturingCapacityUnit": "casings per month"
+        },
+        "certifications": {
+          "selected": ["ISO 9001"],
+          "custom": []
+        },
+        "profileDetails": {
+          "manufacturingSector": "Industrial water pumps and polymer pump components",
+          "productDetails": [
+            {
+              "name": "Centrifugal pump casing",
+              "category": "Pump casing",
+              "specifications": "Polypropylene, injection moulded, Leakless LCP-70 compatible"
+            }
+          ],
+          "rawMaterials": ["Polypropylene"],
+          "manufacturingCapabilities": ["Injection moulding", "Pump component inspection"],
+          "serviceAreas": ["Maharashtra", "Gujarat"],
+          "udyamStatus": "registered",
+          "enterpriseCategory": "small",
+          "startupRecognition": "not-recognized",
+          "oemDealerStatus": "oem",
+          "previousGovernmentTenderExperience": "yes",
+          "previousGovernmentTenderDetails": "Industrial pump components",
+          "languages": ["English", "Hindi", "Marathi"]
+        }
+      },
+      "labels": {
+        "GEM/2026/B/8359667": {
+          "label": "irrelevant",
+          "rationale": "The tender is a broad automobile-stores list; its Adblue pump module is not a polypropylene centrifugal-pump casing."
+        },
+        "GEM/2026/B/8259585": {
+          "label": "relevant",
+          "rationale": "The source exactly specifies an injection-moulded polypropylene casing for a Leakless centrifugal pump, model LCP-70."
+        },
+        "GEM/2026/B/8329154": {
+          "label": "partially_relevant",
+          "rationale": "The source includes submersible pump sets and related items, but does not request the specific casing."
+        },
+        "GEM/2026/B/8317504": {
+          "label": "irrelevant",
+          "rationale": "The source is a power-house equipment repair/maintenance service, not a pump-casing product procurement."
+        },
+        "GEM/2026/B/8344822": {
+          "label": "partially_relevant",
+          "rationale": "The source includes vane-pump spares, but not a centrifugal-pump casing."
+        }
+      }
+    }
+  ]
+}

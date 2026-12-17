@@ -47,7 +47,7 @@ test("public demo endpoint returns the verified seed and labels live status unve
 test("public demo search embeds a query and ranks only the verified seed with Param2 cosine", async () => {
   const vectorFor = (text) => {
     const vector = Array(2048).fill(0);
-    vector[text === "demo query" || text.includes("MT STORES") ? 0 : 1] = 1;
+    vector[text.toLowerCase().includes("fuel filter") || text.includes("MT STORES") ? 0 : 1] = 1;
     return vector;
   };
   const embeddedTexts = [];
@@ -62,7 +62,7 @@ test("public demo search embeds a query and ranks only the verified seed with Pa
 
   await withServer(app, async (url) => {
     const response = await jsonRequest(url, "/api/demo/search", "POST", {
-      query: "demo query",
+      query: "Fuel Filter",
       limit: 3
     });
     assert.equal(response.status, 200);
@@ -75,10 +75,15 @@ test("public demo search embeds a query and ranks only the verified seed with Pa
     assert.equal(body.results[0].reference, "GEM/2026/B/8359667");
     assert.equal(body.results[0].similarity, 1);
     assert.equal(body.results[0].requirements.length > 0, true);
+    assert.ok(body.results[0].matchReasons.some((reason) => (
+      reason.sourceType === "Tender keyword"
+      && reason.text === "Fuel Filter"
+      && reason.matchedTerms.includes("fuel")
+    )));
     assert.equal(embeddedTexts.length, 6);
 
     const repeated = await jsonRequest(url, "/api/demo/search", "POST", {
-      query: "demo query"
+      query: "Fuel Filter"
     });
     assert.equal(repeated.status, 200);
     assert.equal(embeddedTexts.length, 7);
@@ -219,12 +224,25 @@ test("business create derives ownership and rejects owner spoofing", async () =>
       employee_count_range: "10-49",
       custom_certifications: ["Test certification"],
       products: ["Water pumps"],
-      certifications: []
+      certifications: [],
+      profile_details: {
+        manufacturingSector: "Water management",
+        productDetails: [{
+          name: "Industrial water pump",
+          category: "Centrifugal pump",
+          specifications: "Polypropylene casing"
+        }]
+      }
     });
     assert.equal(created.status, 201);
     const body = await created.json();
     assert.equal(body.business.owner_id, userId);
     assert.deepEqual(body.business.product_keywords, ["industrial pumps"]);
+    assert.deepEqual(body.business.profile_details.productDetails[0], {
+      name: "Industrial water pump",
+      category: "Centrifugal pump",
+      specifications: "Polypropylene casing"
+    });
     assert.equal(body.business.year_established, 2001);
     assert.equal(database.calls.find((call) => call.action === "insert").payload.owner_id, userId);
     const updated = await jsonRequest(
@@ -239,6 +257,11 @@ test("business create derives ownership and rejects owner spoofing", async () =>
       call.action === "update"
       && call.filters.some(([column, value]) => column === "owner_id" && value === userId)
     )));
+    const invalidDetails = await jsonRequest(url, "/api/businesses", "POST", {
+      business_name: "Example Works",
+      profile_details: []
+    });
+    assert.equal(invalidDetails.status, 400);
 
     database.businesses.push({
       id: businessId,

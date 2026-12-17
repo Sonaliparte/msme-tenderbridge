@@ -554,7 +554,8 @@
   margin-bottom: 14px;
 }
 
-.dashboard-section-heading h2 {
+.dashboard-section-heading h2,
+.dashboard-section-heading h3 {
   margin: 5px 0 0;
   color: var(--navy);
   font-size: 1.03rem;
@@ -590,6 +591,102 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.opportunity-results {
+  display: grid;
+  gap: 16px;
+}
+
+.opportunity-result {
+  min-width: 0;
+}
+
+.opportunity-requirements {
+  margin-top: 10px;
+  border: 1px solid #e4eaf2;
+  border-radius: 12px;
+  padding: 15px;
+  background: #fbfcfe;
+}
+
+.opportunity-requirements h4 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.82rem;
+}
+
+.opportunity-requirements > p {
+  margin: 6px 0 12px;
+}
+
+.opportunity-requirements ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opportunity-requirements li {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid #e8edf4;
+  padding-top: 10px;
+  color: #53677f;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.opportunity-requirement-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opportunity-requirement-heading small {
+  color: #8794a4;
+  font-size: 0.62rem;
+}
+
+.requirement-status-badge {
+  display: inline-flex;
+  width: fit-content;
+  border: 1px solid #dce5ef;
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #52657c;
+  background: #f5f7fa;
+  font-size: 0.62rem;
+  font-weight: 750;
+}
+
+.requirement-status-badge--meets {
+  border-color: #cceadd;
+  color: #287452;
+  background: #f0fbf5;
+}
+
+.requirement-status-badge--does-not-meet {
+  border-color: #f2d6d3;
+  color: #a33e36;
+  background: #fff7f6;
+}
+
+.requirement-status-badge--needs-verification {
+  border-color: #f0dfb8;
+  color: #8a641c;
+  background: #fffaf0;
+}
+
+.opportunity-requirement-value {
+  color: #60758d;
+  font-weight: 700;
+}
+
+.opportunity-requirements li p {
+  margin: 0;
 }
 
 .tender-card {
