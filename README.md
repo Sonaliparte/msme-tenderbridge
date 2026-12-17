@@ -5,7 +5,7 @@
 *Built for the BharatGen Embeddathon 2026*
 
 ---
-
+[TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
 **The problem.** The Government of India buys a huge range of things from businesses: steel structures, uniforms, machine parts, furniture and much more. Each purchase is announced as a **tender**, which is an official notice that says "we need this, who can supply it?"
 
 India's smaller manufacturers are officially called **MSMEs: Micro, Small and Medium Enterprises**. They could win many of these tenders, but they usually never find them, because:
