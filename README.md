@@ -7,24 +7,21 @@
 ---
 Presentation link: [TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
 
-**The problem.** The Government of India buys a huge range of things from businesses: steel structures, uniforms, machine parts, furniture and much more. Each purchase is announced as a **tender**, which is an official notice that says "we need this, who can supply it?"
+> **TenderBridge helps small Indian manufacturers find government tenders that fit their business, in their own language, and shows what they are missing before they apply.**
 
-India's smaller manufacturers are officially called **MSMEs: Micro, Small and Medium Enterprises**. They could win many of these tenders, but they usually never find them, because:
+> "The government buys a lot from small manufacturers, but most owners never find the right tenders. They are spread across portals, written in long English documents, and the eligibility rules are hard to read. With TenderBridge, the owner creates a business profile in their own language. We recommend tenders that match what they actually make, check their profile against the tender's requirements, show what is missing, suggest MSME schemes, and link to the original government source so they can verify everything."
+ 
+**MSME** stands for **Micro, Small and Medium Enterprises**, which is India's name for smaller businesses.
 
-- Tenders are spread across many websites and portals.
-- Tender documents are long, formal and mostly in English.
-- A shop-floor owner thinks and speaks in Marathi, Hindi or another Indian language, not in official tender wording.
-- The eligibility conditions (turnover, experience, certificates) are hidden deep inside long PDFs.
+### Who is the customer?
+ 
+Owners and managers of **small manufacturing businesses (MSMEs) in India** who want to sell to the government but find tenders hard to discover and understand.
 
-**What TenderBridge does.** The owner types a short description of their business in their own language, for example *"We make steel structures and industrial sheds."* TenderBridge then:
-
-1. Finds government tenders that **match the meaning** of that description, even if the tender uses completely different words or a different language.
-2. Shows **why** each tender matched, through a relevance score.
-3. Shows **which tender requirements the business may be missing**, so they know what to fix before applying.
-4. Suggests **MSME government schemes** that may be useful.
-5. Gives a link to the **original government source**, so everything can be verified.
-
-**In one line:** *TenderBridge is a search engine that understands what your business does, in your own language, and points you to government opportunities that fit.*
+### How to explain it in 3 steps
+ 
+1. **Create your business profile.** Say what you make, in your own language.
+2. **Get recommendations.** See tenders that match your business, with a relevance score.
+3. **Check eligibility and verify.** See which requirements you may be missing, then open the original government source to confirm.
 
 ---
 
@@ -127,20 +124,6 @@ Eligibility checks are performed by **application rules**, not by the model.
 | Database | Supabase PostgreSQL, pgvector |
 | Embeddings | BharatGen Param 2 Embedding |
 | PDF extraction | Python, PyMuPDF |
-
----
-
-## Project status
-
-**This is a hackathon prototype. Please read this section carefully.**
-
-- The public demo bundles the **five existing GeM seed records** into the frontend build, so displaying them does not require the backend or a database to be running. These are seed records, **not a live feed**.
-- Login and registration entry points are temporarily disabled. The old `/login` and `/register` URLs return to the public dashboard.
-- **Guest Param 2 search** is available through the backend demo endpoint. It requires the backend and its private `PARAM_API_KEY`. It compares queries with the five seed tenders and caches their document vectors in backend memory.
-- Account profile and saved-tender actions remain unavailable to guests.
-- Do not treat local test results as proof of a live GeM feed, persistent vector storage, or live Supabase writes.
-
-> Tender records and deadlines must always be checked against the original government portal. Seed/demo records should not be treated as confirmation that a tender is currently open.
 
 ---
 
