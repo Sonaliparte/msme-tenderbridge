@@ -5,7 +5,8 @@
 *Built for the BharatGen Embeddathon 2026*
 
 ---
-[TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
+Presentation link: [TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
+
 **The problem.** The Government of India buys a huge range of things from businesses: steel structures, uniforms, machine parts, furniture and much more. Each purchase is announced as a **tender**, which is an official notice that says "we need this, who can supply it?"
 
 India's smaller manufacturers are officially called **MSMEs: Micro, Small and Medium Enterprises**. They could win many of these tenders, but they usually never find them, because:
@@ -24,13 +25,6 @@ India's smaller manufacturers are officially called **MSMEs: Micro, Small and Me
 5. Gives a link to the **original government source**, so everything can be verified.
 
 **In one line:** *TenderBridge is a search engine that understands what your business does, in your own language, and points you to government opportunities that fit.*
-
-### What it is NOT (please read before talking to customers or partners)
-
-- A relevance score is **not** a promise that the business is eligible or will win. It only says the tender is *similar in meaning* to the business.
-- The eligibility check is **guidance based on fixed rules**. It must always be verified against the original tender document.
-- The public demo currently uses **five sample (seed) tenders**, not a live feed from government portals. Never present a demo tender as currently open.
-- TenderBridge does **not** yet cover all government portals.
 
 ---
 
