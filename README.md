@@ -5,7 +5,6 @@
 *Built for the BharatGen Embeddathon 2026*
 
 ---
-Presentation link: [TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
 
  **TenderBridge helps small Indian manufacturers find government tenders that fit their business, in their own language, and shows what they are missing before they apply.**
 
@@ -198,6 +197,7 @@ The Param 2 API uses **2048-dimensional vectors**. The public demo search uses t
 | **Seed records** | Sample tender records used for demonstration. They are not a live feed. |
 
 ---
+Presentation link: [TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
 
 ## About this project
 
