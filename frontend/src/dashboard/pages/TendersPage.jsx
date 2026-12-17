@@ -1,17 +1,54 @@
 import { useMemo, useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
+import Button from '../../components/Button'
+import { publicTenderBridgeRequest } from '../../api/tenderBridgeApi'
 import TenderCard from '../components/TenderCard'
 
 function TendersPage() {
   const [query, setQuery] = useState('')
+  const [semanticQuery, setSemanticQuery] = useState('')
+  const [semanticResults, setSemanticResults] = useState(null)
+  const [semanticLoading, setSemanticLoading] = useState(false)
+  const [semanticError, setSemanticError] = useState('')
   const {
     demoError,
     demoLoading,
     demoTenders,
+    personalActionError,
     savedTenderIds,
+    savingTenderReference,
     toggleSavedTender,
   } = useOutletContext()
+  const handleSemanticSearch = async (event) => {
+    event.preventDefault()
+    if (!semanticQuery.trim()) {
+      setSemanticError('Enter a business description or product query to search.')
+      return
+    }
+
+    setSemanticLoading(true)
+    setSemanticError('')
+    try {
+      const payload = await publicTenderBridgeRequest('/api/demo/search', {
+        method: 'POST',
+        body: {
+          query: semanticQuery.trim(),
+          limit: 5,
+        },
+      })
+      if (!Array.isArray(payload.results)) {
+        throw new Error('Semantic search returned an invalid result list.')
+      }
+      setSemanticResults(payload.results)
+    } catch (error) {
+      setSemanticError(error.message)
+      setSemanticResults(null)
+    } finally {
+      setSemanticLoading(false)
+    }
+  }
+
   const filteredTenders = useMemo(() => {
     const searchTerm = query.trim().toLowerCase()
     if (!searchTerm) return demoTenders
@@ -40,6 +77,76 @@ function TendersPage() {
           Their current live status is unverified.
         </p>
       </section>
+      <section aria-labelledby="semantic-search-heading" className="quick-actions-card">
+        <div className="dashboard-section-heading dashboard-section-heading--compact">
+          <div>
+            <span className="panel-kicker">Param 2 semantic discovery</span>
+            <h2 id="semantic-search-heading">Search by business meaning</h2>
+          </div>
+        </div>
+        <p>
+          Compare a query in any of 22 languages total, including English, against
+          the five verified seed tenders using BharatGen Param 2. First search may
+          take longer while tender embeddings are cached on the backend.
+        </p>
+        <form className="tender-search-toolbar" onSubmit={handleSemanticSearch}>
+          <label className="dashboard-search-field">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Describe your business or product for semantic search</span>
+            <input
+              maxLength={10000}
+              onChange={(event) => setSemanticQuery(event.target.value)}
+              placeholder="Describe what you make or supply"
+              value={semanticQuery}
+            />
+          </label>
+          <Button disabled={semanticLoading} type="submit">
+            {semanticLoading ? 'Searching…' : 'Search with Param 2'}
+          </Button>
+        </form>
+        {semanticError && (
+          <p className="form-feedback form-feedback--error" role="alert">
+            {semanticError}
+          </p>
+        )}
+        {semanticLoading && <p role="status">Searching with Param 2…</p>}
+        {semanticResults && (
+          <section aria-label="Semantic tender search results">
+            <div className="dashboard-section-heading">
+              <h3>Verified seed tender matches</h3>
+              <span className="results-preview-label">
+                {semanticResults.length} {semanticResults.length === 1 ? 'match' : 'matches'}
+              </span>
+            </div>
+            <p className="profile-completion-help">
+              Cosine similarity ranks textual relevance only; it does not establish eligibility.
+            </p>
+            {semanticResults.length ? (
+              <div className="tender-list">
+                {semanticResults.map((tender) => (
+                  <TenderCard
+                    isSaved={savedTenderIds.includes(tender.reference)}
+                    isSaving={savingTenderReference === tender.reference}
+                    key={tender.id}
+                    onToggleSave={() => toggleSavedTender(tender)}
+                    tender={tender}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="dashboard-empty-state">
+                <h3>No database tenders matched</h3>
+                <p>No tenders were returned for this search.</p>
+              </div>
+            )}
+          </section>
+        )}
+      </section>
+      {personalActionError && (
+        <p className="form-feedback form-feedback--error" role="alert">
+          {personalActionError}
+        </p>
+      )}
       <div className="tender-search-toolbar">
         <label className="dashboard-search-field">
           <Search aria-hidden="true" />
@@ -67,9 +174,10 @@ function TendersPage() {
         <div className="tender-list">
           {filteredTenders.map((tender) => (
             <TenderCard
-              isSaved={savedTenderIds.includes(tender.id)}
+              isSaved={savedTenderIds.includes(tender.reference)}
+              isSaving={savingTenderReference === tender.reference}
               key={tender.id}
-              onToggleSave={() => toggleSavedTender(tender.id)}
+              onToggleSave={() => toggleSavedTender(tender)}
               tender={tender}
             />
           ))}

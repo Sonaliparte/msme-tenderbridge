@@ -17,6 +17,16 @@ const tenderRecord = {
   deadline: "2026-12-31T12:00:00.000Z",
   verification_date: "2026-12-17T00:00:00.000Z",
   status: "open",
+  source_metadata: {
+    source_document_filename: "GeM-Bidding-12345678.pdf",
+    document_dated: "07-12-2026",
+    extraction_status: "success",
+    extraction_completeness: "partial",
+    missing_details: ["Buyer specification attachment not included"],
+    official_document_verified: true,
+    verification_method: "Official source document comparison",
+    mse_relaxation: "No"
+  },
   requirements: [{
     requirement_type: "turnover",
     description: "Minimum annual turnover as stated in the bid document",
@@ -71,12 +81,21 @@ test("trusted ingestion stores source data and reuses the cached tender vector",
   assert.equal(second.id, tenderId);
   assert.equal(apiCalls, 1);
   assert.equal(database.tenders.length, 1);
+  assert.equal(database.documents.length, 1);
   assert.equal(database.embeddings.length, 1);
   assert.equal(database.tenders[0].official_tender_reference, tenderRecord.official_tender_reference);
   assert.equal(database.tenders[0].product_category, tenderRecord.product_category);
   assert.deepEqual(database.tenders[0].relevant_keywords, tenderRecord.relevant_keywords);
   assert.equal(database.tenders[0].publication_date, tenderRecord.publication_date);
   assert.equal(database.tenders[0].deadline, tenderRecord.deadline);
+  assert.equal(database.documents[0].source_document_id, tenderRecord.source_document_id);
+  assert.equal(database.documents[0].source_document_filename, "GeM-Bidding-12345678.pdf");
+  assert.equal(database.documents[0].extraction_completeness, "partial");
+  assert.deepEqual(database.documents[0].missing_details, [
+    "Buyer specification attachment not included"
+  ]);
+  assert.equal(database.documents[0].official_document_verified, true);
+  assert.equal(database.documents[0].source_metadata.mse_relaxation, "No");
   assert.equal(Object.hasOwn(database.tenders[0], "source_document_id"), false);
   assert.deepEqual(database.requirements, [{
     ...tenderRecord.requirements[0],
@@ -90,10 +109,22 @@ test("trusted ingestion stores source data and reuses the cached tender vector",
   assert.equal(clientCredentials.key, testEnv.SUPABASE_SERVICE_ROLE_KEY);
   assert.deepEqual(database.upsertConflicts, [
     ["source_portal,official_tender_reference"],
+    ["tender_id,source_document_id"],
     ["tender_id,requirement_identity_key"],
     ["text_hash,model,entity_key"],
+    ["tender_id,source_document_id"],
     ["tender_id,requirement_identity_key"]
   ]);
+});
+
+test("seed execution marks stored tenders as demo seed data", async () => {
+  const database = createSupabaseMock();
+  const service = createIngestionService(database);
+
+  await service.ingestMany([tenderRecord], { isDemoSeed: true });
+
+  assert.equal(database.tenders[0].is_demo_seed, true);
+  assert.equal(database.documents.length, 1);
 });
 
 test("identical requirement wording in different clauses remains distinct", async () => {
@@ -323,6 +354,20 @@ test("trusted ingestion rejects requirements missing mandatory fields before dat
   assert.equal(database.calls.length, 0);
 });
 
+test("trusted ingestion validates source document metadata before database calls", async () => {
+  const database = createSupabaseMock();
+  const service = createIngestionService(database);
+
+  await assert.rejects(
+    service.ingest({
+      ...tenderRecord,
+      source_metadata: { ...tenderRecord.source_metadata, missing_details: "not-an-array" }
+    }),
+    /source_metadata\.missing_details must be an array/
+  );
+  assert.equal(database.calls.length, 0);
+});
+
 test("trusted ingestion requires a backend-only service-role key", () => {
   assert.throws(
     () => createTrustedTenderIngestionService({
@@ -340,6 +385,7 @@ test("trusted ingestion requires a backend-only service-role key", () => {
 
 function createSupabaseMock() {
   const tenders = [];
+  const documents = [];
   const requirements = [];
   const embeddings = [];
   const calls = [];
@@ -398,9 +444,11 @@ function createSupabaseMock() {
         calls.push({ table: this.table, action: this.action });
         const rows = this.table === "tenders"
           ? tenders
-          : this.table === "tender_requirements"
-            ? requirements
-            : embeddings;
+          : this.table === "tender_documents"
+            ? documents
+            : this.table === "tender_requirements"
+              ? requirements
+              : embeddings;
         const matches = rows.filter((row) => this.filters.every(([operator, column, value]) => (
           operator === "eq" ? row[column] === value : row[column] !== value
         )));
@@ -448,6 +496,15 @@ function createSupabaseMock() {
             }
             return Promise.resolve({ data: null, error: null });
           }
+          if (this.table === "tender_documents") {
+            const row = documents.find((document) => (
+              document.tender_id === this.payload.tender_id
+              && document.source_document_id === this.payload.source_document_id
+            ));
+            if (row) Object.assign(row, this.payload);
+            else documents.push({ ...this.payload });
+            return Promise.resolve({ data: null, error: null });
+          }
           const row = embeddings.find((embedding) => (
             embedding.text_hash === this.payload.text_hash
             && embedding.model === this.payload.model
@@ -475,6 +532,7 @@ function createSupabaseMock() {
       rpc: async () => ({ data: [], error: null })
     },
     tenders,
+    documents,
     requirements,
     embeddings,
     calls,

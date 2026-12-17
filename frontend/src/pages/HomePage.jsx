@@ -45,7 +45,7 @@ const features = [
     icon: Languages,
     number: '01',
     title: 'Multilingual Tender Discovery',
-    copy: 'Search for opportunities by describing what you make in any of 22 Indian languages or English.',
+    copy: 'Search for opportunities by describing what you make in any of 22 languages total, including English.',
   },
   {
     icon: Sparkles,
@@ -201,7 +201,7 @@ function HomePage() {
               semantic search built for Indian MSMEs.
             </p>
             <div className="hero-actions">
-              <Button to="/register">
+              <Button to="/dashboard/tenders">
                 Explore Opportunities
                 <ArrowRight aria-hidden="true" size={17} />
               </Button>
@@ -212,7 +212,7 @@ function HomePage() {
             <div aria-label="Platform capabilities" className="hero-proof">
               <span className="hero-proof-item">
                 <Check aria-hidden="true" />
-                22 Indian languages + English
+                22 languages total, including English
               </span>
               <span className="hero-proof-item">
                 <Check aria-hidden="true" />
@@ -259,7 +259,7 @@ function HomePage() {
               </span>
               <h3>{title}</h3>
               <p>{copy}</p>
-              <Button className="feature-link" to="/register" variant="ghost">
+              <Button className="feature-link" to="/dashboard/tenders" variant="ghost">
                 Explore the platform
                 <ArrowRight aria-hidden="true" />
               </Button>
@@ -296,7 +296,7 @@ function HomePage() {
             <p className="param-description">
               Param 2 Embedding helps TenderBridge compare the meaning of a
               manufacturer&apos;s description with tender and scheme information
-              across 22 Indian languages and English.
+              across 22 languages total, including English.
             </p>
             <div className="param-note">
               <ShieldCheck aria-hidden="true" />
@@ -307,7 +307,7 @@ function HomePage() {
             </div>
           </div>
           <div
-            aria-label="Descriptions in 22 Indian languages and English connected through semantic matching"
+            aria-label="Descriptions across 22 languages total, including English, connected through semantic matching"
             className="language-visual"
             role="img"
           >
@@ -317,13 +317,13 @@ function HomePage() {
             </div>
             <div className="language-chip language-chip--indian">
               <Languages aria-hidden="true" size={15} />
-              22 Indian languages
-              <span>Descriptions</span>
+              22 languages total
+              <span>Including English</span>
             </div>
             <div className="language-chip language-chip--english">
               <Languages aria-hidden="true" size={15} />
-              English
-              <span>Descriptions</span>
+              Shared meaning
+              <span>Across languages</span>
             </div>
             <div className="language-chip language-chip--meaning">
               <Languages aria-hidden="true" size={15} />
@@ -344,8 +344,8 @@ function HomePage() {
                 opportunities.
               </p>
             </div>
-            <Button to="/register">
-              Get Started
+            <Button to="/dashboard/tenders">
+              Explore Demo
               <ArrowRight aria-hidden="true" size={17} />
             </Button>
           </div>

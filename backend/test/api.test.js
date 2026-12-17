@@ -44,6 +44,78 @@ test("public demo endpoint returns the verified seed and labels live status unve
   });
 });
 
+test("public demo search embeds a query and ranks only the verified seed with Param2 cosine", async () => {
+  const vectorFor = (text) => {
+    const vector = Array(2048).fill(0);
+    vector[text === "demo query" || text.includes("MT STORES") ? 0 : 1] = 1;
+    return vector;
+  };
+  const embeddedTexts = [];
+  const app = createApi({
+    embeddingService: {
+      embed: async (text) => {
+        embeddedTexts.push(text);
+        return vectorFor(text);
+      }
+    }
+  });
+
+  await withServer(app, async (url) => {
+    const response = await jsonRequest(url, "/api/demo/search", "POST", {
+      query: "demo query",
+      limit: 3
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+
+    assert.equal(body.dataSource, "verified_tender_seed");
+    assert.equal(body.isDemoData, true);
+    assert.equal(body.liveStatus, "unverified");
+    assert.equal(body.results.length, 3);
+    assert.equal(body.results[0].reference, "GEM/2026/B/8359667");
+    assert.equal(body.results[0].similarity, 1);
+    assert.equal(body.results[0].requirements.length > 0, true);
+    assert.equal(embeddedTexts.length, 6);
+
+    const repeated = await jsonRequest(url, "/api/demo/search", "POST", {
+      query: "demo query"
+    });
+    assert.equal(repeated.status, 200);
+    assert.equal(embeddedTexts.length, 7);
+  });
+});
+
+test("public demo search validates input and rate-limits API use", async () => {
+  let embedCalls = 0;
+  const app = createApi({
+    embeddingService: {
+      embed: async () => {
+        embedCalls += 1;
+        return Array(2048).fill(1);
+      }
+    }
+  });
+
+  await withServer(app, async (url) => {
+    const invalid = await jsonRequest(url, "/api/demo/search", "POST", { query: " " });
+    assert.equal(invalid.status, 400);
+    assert.equal(embedCalls, 0);
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const response = await jsonRequest(url, "/api/demo/search", "POST", {
+        query: `query ${attempt}`
+      });
+      assert.equal(response.status, 200);
+    }
+    const limited = await jsonRequest(url, "/api/demo/search", "POST", {
+      query: "one more"
+    });
+    assert.equal(limited.status, 429);
+    assert.ok(limited.headers.get("retry-after"));
+    assert.equal(embedCalls, 6 + 7);
+  });
+});
+
 test("health endpoint reports server and Supabase status without configuration details", async () => {
   const app = createApi({
     embeddingService: { embed: async () => [] },
@@ -59,9 +131,41 @@ test("health endpoint reports server and Supabase status without configuration d
       supabase: {
         status: "not_configured",
         auth: "not_checked",
-        database: "not_checked"
+        database: "not_checked",
+        missingTables: [],
+        unavailableTables: []
       }
     });
+  });
+});
+
+test("configured frontend origin is the only one allowed by API CORS", async () => {
+  const app = createApi({
+    embeddingService: { embed: async () => [] },
+    frontendOrigin: "https://demo.example.test"
+  });
+
+  await withServer(app, async (url) => {
+    const allowed = await fetch(`${url}/api/demo/search`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://demo.example.test",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type"
+      }
+    });
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get("access-control-allow-origin"), "https://demo.example.test");
+
+    const denied = await fetch(`${url}/api/demo/search`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://untrusted.example.test",
+        "Access-Control-Request-Method": "POST"
+      }
+    });
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get("access-control-allow-origin"), null);
   });
 });
 
@@ -77,6 +181,8 @@ test("business APIs require authentication", async () => {
     const response = await fetch(`${url}/api/businesses`);
     assert.equal(response.status, 401);
     assert.deepEqual(await response.json(), { error: "Authentication required" });
+    const savedResponse = await fetch(`${url}/api/saved/tenders`);
+    assert.equal(savedResponse.status, 401);
   });
 });
 
@@ -98,12 +204,28 @@ test("business create derives ownership and rejects owner spoofing", async () =>
     const created = await jsonRequest(url, "/api/businesses", "POST", {
       business_name: "Example Works",
       description: "We build industrial water pumps.",
+      business_type: "manufacturer",
+      year_established: 2001,
+      udyam_registration_number: "UDYAM-MH-12-0000001",
+      gstin: "27AAPFU0939F1ZV",
+      website: "https://example.test",
+      city: "Pune",
+      pin_code: "411001",
+      full_address: "Industrial Estate, Pune",
+      business_category: "Water equipment",
+      services_offered: "Pump maintenance",
+      product_keywords: ["industrial pumps"],
+      annual_turnover_range: "1-5 crore",
+      employee_count_range: "10-49",
+      custom_certifications: ["Test certification"],
       products: ["Water pumps"],
       certifications: []
     });
     assert.equal(created.status, 201);
     const body = await created.json();
     assert.equal(body.business.owner_id, userId);
+    assert.deepEqual(body.business.product_keywords, ["industrial pumps"]);
+    assert.equal(body.business.year_established, 2001);
     assert.equal(database.calls.find((call) => call.action === "insert").payload.owner_id, userId);
     const updated = await jsonRequest(
       url,
@@ -125,6 +247,59 @@ test("business create derives ownership and rejects owner spoofing", async () =>
     });
     const foreign = await fetch(`${url}/api/businesses/${businessId}`);
     assert.equal(foreign.status, 404);
+  });
+});
+
+test("saved tender APIs persist per authenticated user and remain idempotent", async () => {
+  const tender = {
+    id: tenderIdA,
+    title: "Industrial water pump supply",
+    description: "Supply of industrial water pumps",
+    source_portal: "GeM",
+    official_tender_reference: "GEM/2026/B/1234567",
+    source_url: "https://gem.gov.in/tender/1234567",
+    issuing_organization: "Water Department",
+    deadline: "2027-01-15T00:00:00Z",
+    status: "unknown",
+    is_demo_seed: true
+  };
+  const database = createDatabase({ tenders: [tender] });
+  const app = createApi({
+    embeddingService: { embed: async () => Array(2048).fill(0) },
+    authenticateRequest: testAuth(database.client, {})
+  });
+  const identity = {
+    source_portal: tender.source_portal,
+    official_tender_reference: tender.official_tender_reference
+  };
+
+  await withServer(app, async (url) => {
+    const spoofed = await jsonRequest(url, "/api/saved/tenders", "POST", {
+      ...identity,
+      profile_id: otherUserId
+    });
+    assert.equal(spoofed.status, 400);
+
+    const firstSave = await jsonRequest(url, "/api/saved/tenders", "POST", identity);
+    assert.equal(firstSave.status, 201);
+    assert.deepEqual(await firstSave.json(), { saved: true });
+    assert.equal(database.savedTenders[0].profile_id, userId);
+
+    const duplicateSave = await jsonRequest(url, "/api/saved/tenders", "POST", identity);
+    assert.equal(duplicateSave.status, 200);
+    assert.equal(database.savedTenders.length, 1);
+
+    const listed = await fetch(`${url}/api/saved/tenders`);
+    assert.equal(listed.status, 200);
+    const listedBody = await listed.json();
+    assert.equal(listedBody.tenders.length, 1);
+    assert.equal(listedBody.tenders[0].reference, tender.official_tender_reference);
+    assert.equal(listedBody.tenders[0].isDemoData, true);
+
+    const removed = await jsonRequest(url, "/api/saved/tenders", "DELETE", identity);
+    assert.equal(removed.status, 200);
+    assert.deepEqual(await removed.json(), { saved: false });
+    assert.equal(database.savedTenders.length, 0);
   });
 });
 
@@ -243,7 +418,7 @@ function testAuth(supabase, embeddingRepository) {
   };
 }
 
-function createDatabase({ businesses = [], tenders = [] } = {}) {
+function createDatabase({ businesses = [], tenders = [], savedTenders = [] } = {}) {
   const calls = [];
 
   function from(table) {
@@ -254,6 +429,7 @@ function createDatabase({ businesses = [], tenders = [] } = {}) {
       selected: null,
       payload: null,
       inFilter: null,
+      isDelete: false,
       select(columns) {
         this.selected = columns;
         return this;
@@ -279,6 +455,11 @@ function createDatabase({ businesses = [], tenders = [] } = {}) {
         this.payload = payload;
         return this;
       },
+      delete() {
+        this.action = "delete";
+        this.isDelete = true;
+        return this;
+      },
       maybeSingle() {
         return this.execute(true);
       },
@@ -296,20 +477,31 @@ function createDatabase({ businesses = [], tenders = [] } = {}) {
           filters: [...this.filters],
           payload: this.payload
         });
-        const rows = table === "businesses" ? businesses : tenders;
+        const rows = table === "businesses"
+          ? businesses
+          : table === "saved_tenders"
+            ? savedTenders
+            : tenders;
         const matches = rows.filter((row) => this.filters.every(
           ([column, value]) => row[column] === value
         ));
 
         if (this.action === "insert") {
           const row = { id: "99999999-9999-4999-8999-999999999999", ...this.payload };
-          businesses.push(row);
+          rows.push(row);
           return Promise.resolve({ data: row, error: null });
         }
         if (this.action === "update") {
           const row = matches[0];
           if (row) Object.assign(row, this.payload);
           return Promise.resolve({ data: row ?? null, error: null });
+        }
+        if (this.action === "delete") {
+          for (const row of matches) {
+            const index = rows.indexOf(row);
+            if (index >= 0) rows.splice(index, 1);
+          }
+          return Promise.resolve({ data: null, error: null });
         }
         if (this.inFilter) {
           const [column, values] = this.inFilter;
@@ -325,7 +517,7 @@ function createDatabase({ businesses = [], tenders = [] } = {}) {
     return query;
   }
 
-  return { client: { from }, businesses, tenders, calls };
+  return { client: { from }, businesses, tenders, savedTenders, calls };
 }
 
 async function withServer(app, callback) {

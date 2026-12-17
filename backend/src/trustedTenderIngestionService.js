@@ -24,7 +24,8 @@ const tenderArrayFields = new Set(["relevant_keywords", "requirements"]);
 const tenderFields = new Set([
   ...tenderStringFields,
   ...tenderNumberFields,
-  ...tenderArrayFields
+  ...tenderArrayFields,
+  "source_metadata"
 ]);
 const allowedTenderStatuses = new Set(["open", "closed", "cancelled", "unknown"]);
 
@@ -53,12 +54,29 @@ class TrustedTenderIngestionService {
     this.embeddingService = embeddingService;
   }
 
-  async ingest(tenderInput) {
+  async ingest(tenderInput, { isDemoSeed = false } = {}) {
+    if (typeof isDemoSeed !== "boolean") {
+      throw new TypeError("isDemoSeed must be a boolean");
+    }
+
     const parsed = validateTenderRecord(tenderInput);
     if (parsed.error) throw new TypeError(parsed.error);
-    const { requirements, source_document_id, ...tender } = parsed.value;
+    const {
+      requirements,
+      source_document_id,
+      source_metadata: sourceMetadata = {},
+      ...tender
+    } = parsed.value;
+    if (isDemoSeed) tender.is_demo_seed = true;
 
     const savedTender = await this.saveTender(tender);
+    await this.saveDocumentMetadata(savedTender.id, {
+      sourceDocumentId: source_document_id ?? tender.source_url,
+      sourcePortal: tender.source_portal,
+      sourceUrl: tender.source_url,
+      verificationDate: tender.verification_date,
+      sourceMetadata
+    });
     await this.saveRequirements(
       savedTender.id,
       requirements,
@@ -103,16 +121,51 @@ class TrustedTenderIngestionService {
     };
   }
 
-  async ingestMany(tenderRecords) {
+  async ingestMany(tenderRecords, { isDemoSeed = false } = {}) {
     if (!Array.isArray(tenderRecords)) {
       throw new TypeError("Tender records must be provided as an array");
+    }
+    if (typeof isDemoSeed !== "boolean") {
+      throw new TypeError("isDemoSeed must be a boolean");
     }
 
     const results = [];
     for (const tender of tenderRecords) {
-      results.push(await this.ingest(tender));
+      results.push(await this.ingest(tender, { isDemoSeed }));
     }
     return results;
+  }
+
+  async saveDocumentMetadata(tenderId, {
+    sourceDocumentId,
+    sourcePortal,
+    sourceUrl,
+    verificationDate,
+    sourceMetadata
+  }) {
+    const { error } = await this.supabase
+      .from("tender_documents")
+      .upsert(
+        {
+          tender_id: tenderId,
+          source_document_id: sourceDocumentId,
+          source_url: sourceUrl,
+          source_portal: sourcePortal,
+          source_document_filename: sourceMetadata.source_document_filename ?? null,
+          document_dated: sourceMetadata.document_dated ?? null,
+          extraction_status: sourceMetadata.extraction_status ?? null,
+          extraction_completeness: sourceMetadata.extraction_completeness ?? null,
+          missing_details: sourceMetadata.missing_details ?? [],
+          official_document_verified: sourceMetadata.official_document_verified ?? false,
+          verification_method: sourceMetadata.verification_method ?? null,
+          source_metadata: sourceMetadata,
+          verified_at: verificationDate
+        },
+        { onConflict: "tender_id,source_document_id" }
+      );
+    if (error) {
+      throw new Error("Unable to save tender source document metadata");
+    }
   }
 
   async saveTender(tender) {
@@ -184,6 +237,63 @@ export function validateTenderRecord(input) {
 
   const value = {};
   for (const [field, fieldValue] of Object.entries(input)) {
+    if (field === "source_metadata") {
+      if (!isPlainObject(fieldValue)) {
+        return { error: "source_metadata must be an object" };
+      }
+      try {
+        JSON.stringify(fieldValue);
+      } catch {
+        return { error: "source_metadata must contain JSON-compatible values" };
+      }
+      for (const metadataField of [
+        "source_document_filename",
+        "document_dated",
+        "extraction_status",
+        "extraction_completeness",
+        "verification_method"
+      ]) {
+        if (
+          fieldValue[metadataField] !== undefined
+          && fieldValue[metadataField] !== null
+          && typeof fieldValue[metadataField] !== "string"
+        ) {
+          return { error: `source_metadata.${metadataField} must be a string or null` };
+        }
+      }
+      if (
+        fieldValue.extraction_status !== undefined
+        && !["success", "partial", "failed"].includes(fieldValue.extraction_status)
+      ) {
+        return { error: "source_metadata.extraction_status is invalid" };
+      }
+      if (
+        fieldValue.extraction_completeness !== undefined
+        && !["complete", "partial", "incomplete"].includes(fieldValue.extraction_completeness)
+      ) {
+        return { error: "source_metadata.extraction_completeness is invalid" };
+      }
+      if (
+        fieldValue.missing_details !== undefined
+        && (
+          !Array.isArray(fieldValue.missing_details)
+          || !fieldValue.missing_details.every(
+            (detail) => typeof detail === "string" && detail.trim()
+          )
+        )
+      ) {
+        return { error: "source_metadata.missing_details must be an array of non-empty strings" };
+      }
+      if (
+        fieldValue.official_document_verified !== undefined
+        && typeof fieldValue.official_document_verified !== "boolean"
+      ) {
+        return { error: "source_metadata.official_document_verified must be a boolean" };
+      }
+      value[field] = fieldValue;
+      continue;
+    }
+
     if (field === "relevant_keywords") {
       if (
         !Array.isArray(fieldValue)

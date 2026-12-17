@@ -1,6 +1,3 @@
-import { sampleSchemes } from '../sampleData'
-import SchemeCard from '../components/SchemeCard'
-
 function SchemesPage() {
   return (
     <div className="dashboard-page">
@@ -8,19 +5,17 @@ function SchemesPage() {
         <span className="dashboard-eyebrow">Scheme discovery</span>
         <h2>Government Schemes</h2>
         <p>
-          Explore how scheme information can be presented, then verify every detail
-          with its official source.
+          Verified scheme information will appear here when an official dataset is
+          connected.
         </p>
       </section>
-      <div className="scheme-grid scheme-grid--page">
-        {sampleSchemes.map((scheme) => (
-          <SchemeCard key={scheme.id} scheme={scheme} />
-        ))}
+      <div className="dashboard-empty-state" role="status">
+        <h3>No verified scheme records are connected</h3>
+        <p>
+          This demo does not have an official scheme dataset available yet. No
+          illustrative scheme cards are shown as real opportunities.
+        </p>
       </div>
-      <p className="dashboard-footnote">
-        All cards are illustrative examples. They do not represent verified scheme
-        names, benefits, subsidy amounts, or eligibility criteria.
-      </p>
     </div>
   )
 }

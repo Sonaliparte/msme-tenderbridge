@@ -12,10 +12,10 @@ import BusinessProfilePage from './dashboard/pages/BusinessProfilePage'
 import SavedTendersPage from './dashboard/pages/SavedTendersPage'
 import SchemesPage from './dashboard/pages/SchemesPage'
 import TendersPage from './dashboard/pages/TendersPage'
-import AuthPage from './pages/AuthPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import RequireAuth from './auth/RequireAuth'
+import AuthPage from './pages/AuthPage'
 import {
   ClipboardCheck,
   Settings,

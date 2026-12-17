@@ -27,8 +27,12 @@ export function validateTenderDataset(records) {
       return;
     }
 
-    const { source_metadata: _sourceMetadata, ...tenderRecord } = record;
-    const parsed = validateTenderRecord(tenderRecord);
+    const { source_metadata: sourceMetadata, ...tenderFields } = record;
+    const parsed = validateTenderRecord(
+      sourceMetadata === undefined
+        ? tenderFields
+        : { ...tenderFields, source_metadata: sourceMetadata }
+    );
     if (parsed.error) {
       errors.push(`Record ${index + 1}: ${parsed.error}`);
       return;
@@ -135,7 +139,9 @@ export async function runTenderSeed({
   }
 
   const ingestionService = serviceFactory({ env });
-  const results = await ingestionService.ingestMany(validation.records);
+  const results = await ingestionService.ingestMany(validation.records, {
+    isDemoSeed: true
+  });
   return {
     mode,
     recordCount: results.length,

@@ -48,6 +48,8 @@ function fieldA11y(id, error, hasHelp = false, required = false) {
 
 function BusinessProfilePage() {
   const {
+    businessProfileError,
+    businessProfileLoading,
     businessProfileDraft,
     cancelBusinessProfile,
     saveBusinessProfile,
@@ -56,6 +58,7 @@ function BusinessProfilePage() {
   } = useOutletContext()
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState(null)
+  const [saving, setSaving] = useState(false)
   const completion = getProfileCompletion(businessProfileDraft)
 
   const updateSection = (section, field, value, errorKey) => {
@@ -94,7 +97,7 @@ function BusinessProfilePage() {
     setFeedback(null)
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const nextErrors = validateBusinessProfile(businessProfileDraft)
     setErrors(nextErrors)
@@ -110,11 +113,21 @@ function BusinessProfilePage() {
       return
     }
 
-    saveBusinessProfile(businessProfileDraft)
-    setFeedback({
-      type: 'success',
-      message: 'Profile saved in this browser session. No information was sent to a server.',
-    })
+    setSaving(true)
+    try {
+      await saveBusinessProfile(businessProfileDraft)
+      setFeedback({
+        type: 'success',
+        message: 'Your business profile has been saved to your authenticated account.',
+      })
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error.message || 'The business profile could not be saved.',
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleCancel = () => {
@@ -142,8 +155,11 @@ function BusinessProfilePage() {
         </p>
         <div className="profile-session-note">
           <Info aria-hidden="true" />
-          Your entries are kept in page memory for this browser session only. They
-          are not sent to a server or saved in local storage.
+          {businessProfileLoading
+            ? 'Loading your saved business profile…'
+            : businessProfileError
+              ? `Could not load your saved profile: ${businessProfileError}`
+              : 'Your profile is loaded and saved through the backend under your authenticated account.'}
         </div>
       </section>
 
@@ -557,7 +573,7 @@ function BusinessProfilePage() {
           </FormSection>
 
           <FormSection
-            description="Select ranges where exact figures are not needed. These values remain in session memory only."
+            description="Select ranges where exact figures are not needed. The selected ranges are saved with your business profile."
             icon={Banknote}
             id="financial-information"
             title="Financial Information"
@@ -740,14 +756,14 @@ function BusinessProfilePage() {
           </FormSection>
 
           <FormSection
-            description="Write naturally in any of 22 Indian languages or English. A clear description helps people understand what your business can do."
+            description="Write naturally in any of 22 languages total, including English. A clear description helps people understand what your business can do."
             icon={FileText}
             id="business-description"
             title="Describe your business in your own language."
           >
             <p className="description-supporting-text">
               You can describe your products, manufacturing capabilities and services
-              in any of 22 Indian languages or English.
+              in any of 22 languages total, including English.
             </p>
             <FormField
               error={errors.description}
@@ -777,15 +793,15 @@ function BusinessProfilePage() {
           </FormSection>
 
           <div className="profile-form-actions">
-            <p>Changes are kept in this browser session only.</p>
+            <p>Your changes are sent to the backend when you save.</p>
             <div>
               <Button onClick={handleCancel} type="button" variant="secondary">
                 <RotateCcw aria-hidden="true" size={16} />
                 Cancel
               </Button>
-              <Button type="submit">
+              <Button disabled={saving || businessProfileLoading} type="submit">
                 <Save aria-hidden="true" size={16} />
-                Save Profile
+                {saving ? 'Saving…' : 'Save Profile'}
               </Button>
             </div>
           </div>
@@ -797,8 +813,8 @@ function BusinessProfilePage() {
           <div className="profile-privacy-note">
             <Info aria-hidden="true" />
             <p>
-              This preview does not store registration or financial values beyond
-              the current page session.
+              The preview reflects this form only. Sensitive profile data is protected
+              by the authenticated backend and Supabase row-level security.
             </p>
           </div>
         </aside>

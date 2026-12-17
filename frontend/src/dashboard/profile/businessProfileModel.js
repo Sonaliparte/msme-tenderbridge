@@ -310,21 +310,93 @@ export function toBusinessesTableDraft(profile) {
   // Turnover is collected as a range and cannot be truthfully mapped to the schema's numeric amount.
   return {
     business_name: businessInformation.legalName.trim(),
+    business_type: businessInformation.businessType || null,
+    year_established: businessInformation.yearEstablished
+      ? Number(businessInformation.yearEstablished)
+      : null,
+    udyam_registration_number:
+      businessInformation.udyamRegistrationNumber.trim() || null,
+    gstin: businessInformation.gstin.trim() || null,
+    website: businessInformation.website.trim() || null,
     location: [location.fullAddress, location.city, location.pinCode]
       .filter(Boolean)
       .join(', '),
     district: location.district.trim() || null,
     state: location.state || null,
+    city: location.city.trim() || null,
+    pin_code: location.pinCode.trim() || null,
+    full_address: location.fullAddress.trim() || null,
     description: profile.description.trim() || null,
     products: [...productsServices.products],
     industry: productsServices.industry || null,
+    business_category: productsServices.businessCategory.trim() || null,
+    services_offered: productsServices.servicesOffered.trim() || null,
+    product_keywords: [...productsServices.productKeywords],
     years_of_experience:
       financialInformation.yearsOfExperience === ''
         ? null
         : Number(financialInformation.yearsOfExperience),
-    certifications: [...profile.certifications.selected, ...profile.certifications.custom],
+    annual_turnover_range: financialInformation.annualTurnoverRange || null,
+    employee_count_range: financialInformation.employeeCount || null,
+    certifications: [...profile.certifications.selected],
+    custom_certifications: [...profile.certifications.custom],
     monthly_production_capacity: capacity,
     monthly_production_capacity_unit:
       financialInformation.manufacturingCapacityUnit.trim() || null,
+  }
+}
+
+export function fromBusinessesTableRecord(record) {
+  const profile = createEmptyBusinessProfile()
+  if (!record) return profile
+
+  return {
+    businessInformation: {
+      legalName: record.business_name ?? '',
+      businessType: record.business_type ?? '',
+      yearEstablished: record.year_established == null
+        ? ''
+        : String(record.year_established),
+      udyamRegistrationNumber: record.udyam_registration_number ?? '',
+      gstin: record.gstin ?? '',
+      website: record.website ?? '',
+    },
+    location: {
+      state: record.state ?? '',
+      district: record.district ?? '',
+      city: record.city ?? '',
+      pinCode: record.pin_code ?? '',
+      fullAddress: record.full_address ?? record.location ?? '',
+    },
+    productsServices: {
+      industry: record.industry ?? '',
+      businessCategory: record.business_category ?? '',
+      products: Array.isArray(record.products) ? [...record.products] : [],
+      productInput: '',
+      servicesOffered: record.services_offered ?? '',
+      productKeywords: Array.isArray(record.product_keywords)
+        ? [...record.product_keywords]
+        : [],
+      keywordInput: '',
+    },
+    financialInformation: {
+      annualTurnoverRange: record.annual_turnover_range ?? '',
+      yearsOfExperience: record.years_of_experience == null
+        ? ''
+        : String(record.years_of_experience),
+      employeeCount: record.employee_count_range ?? '',
+      manufacturingCapacity: record.monthly_production_capacity == null
+        ? ''
+        : String(record.monthly_production_capacity),
+      manufacturingCapacityUnit: record.monthly_production_capacity_unit ?? '',
+    },
+    certifications: {
+      selected: Array.isArray(record.certifications) ? [...record.certifications] : [],
+      custom: Array.isArray(record.custom_certifications)
+        ? [...record.custom_certifications]
+        : [],
+      customInput: '',
+    },
+    description: record.description ?? '',
   }
 }

@@ -9,13 +9,25 @@ import {
 } from 'lucide-react'
 import Button from '../../components/Button'
 
-function TenderCard({ tender, isSaved = false, onToggleSave }) {
+function TenderCard({
+  tender,
+  isSaved = false,
+  isSaving = false,
+  onToggleSave,
+  showSave = true,
+}) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const unavailable = 'Not listed in source'
   const verificationLabel =
     tender.verificationStatus === 'verified_official_document'
       ? 'Official document verified'
       : 'Source verification unavailable'
+  const liveStatusLabel =
+    tender.liveStatus && tender.liveStatus !== 'unknown'
+      ? `Live status ${tender.liveStatus}`
+      : 'Live status unverified'
+  const sourceRecordLabel =
+    tender.isDemoData === true ? 'demo seed record' : 'database tender record'
 
   return (
     <>
@@ -23,7 +35,7 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
         <div className="tender-card-heading">
           <div className="tender-card-main">
             <span className="tender-sample-label">
-              {tender.sourcePortal || 'Official source'} · seed record
+              {tender.sourcePortal || 'Official source'} · {sourceRecordLabel}
             </span>
             <h3>{tender.title}</h3>
             <p className="tender-organization">{tender.buyer || unavailable}</p>
@@ -32,7 +44,11 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
               {tender.verificationDate ? ` · Verified ${tender.verificationDate}` : ''}
             </p>
           </div>
-          <span className="semantic-badge">Live status unverified</span>
+          <span className="semantic-badge">
+            {typeof tender.similarity === 'number'
+              ? `Cosine similarity ${tender.similarity.toFixed(3)}`
+              : liveStatusLabel}
+          </span>
         </div>
         <div className="tender-metadata">
           <span>
@@ -68,20 +84,23 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
             >
               View Details
             </Button>
-            <Button
-              aria-pressed={isSaved}
-              onClick={onToggleSave}
-              size="small"
-              type="button"
-              variant={isSaved ? 'primary' : 'ghost'}
-            >
-              {isSaved ? (
-                <BookmarkCheck aria-hidden="true" size={16} />
-              ) : (
-                <Bookmark aria-hidden="true" size={16} />
-              )}
-              {isSaved ? 'Saved' : 'Save Tender'}
-            </Button>
+            {showSave && (
+              <Button
+                aria-pressed={isSaved}
+                disabled={isSaving}
+                onClick={onToggleSave}
+                size="small"
+                type="button"
+                variant={isSaved ? 'primary' : 'ghost'}
+              >
+                {isSaved ? (
+                  <BookmarkCheck aria-hidden="true" size={16} />
+                ) : (
+                  <Bookmark aria-hidden="true" size={16} />
+                )}
+                {isSaving ? 'Saving…' : isSaved ? 'Saved' : 'Save Tender'}
+              </Button>
+            )}
           </div>
         </div>
       </article>
@@ -95,7 +114,7 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
           >
             <div className="modal-heading">
               <span className="tender-sample-label">
-                {tender.sourcePortal || 'Official source'} · seed record
+                {tender.sourcePortal || 'Official source'} · {sourceRecordLabel}
               </span>
               <button
                 aria-label="Close tender details"
@@ -140,8 +159,12 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
                 <dd>{tender.verificationDate || unavailable}</dd>
               </div>
               <div>
+                <dt>Source PDF</dt>
+                <dd>{tender.sourceDocumentFilename || unavailable}</dd>
+              </div>
+              <div>
                 <dt>Current tender status</dt>
-                <dd>Unverified</dd>
+                <dd>{liveStatusLabel.replace('Live status ', '')}</dd>
               </div>
               <div>
                 <dt>Official source URL</dt>
@@ -156,9 +179,64 @@ function TenderCard({ tender, isSaved = false, onToggleSave }) {
                 </dd>
               </div>
             </dl>
+            <section aria-label="Extracted requirements" className="modal-requirements">
+              <h3>Extracted requirements</h3>
+              <p>
+                These are extracted tender details, not an eligibility decision.
+              </p>
+              {tender.requirements?.length ? (
+                <ul>
+                  {tender.requirements.map((requirement, index) => (
+                    <li
+                      key={[
+                        requirement.source_document_id,
+                        requirement.clause_reference ?? index,
+                        requirement.requirement_scope,
+                        requirement.requirement_type,
+                      ].join(':')}
+                    >
+                      <strong>{requirement.description}</strong>
+                      <div>Type: {requirement.requirement_type || unavailable}</div>
+                      {requirement.clause_reference && (
+                        <div>Clause: {requirement.clause_reference}</div>
+                      )}
+                      {requirement.requirement_scope && (
+                        <div>Scope: {requirement.requirement_scope}</div>
+                      )}
+                      {(requirement.required_value || requirement.unit) && (
+                        <div>
+                          Value: {[requirement.required_value, requirement.unit]
+                            .filter(Boolean)
+                            .join(' ')}
+                        </div>
+                      )}
+                      <div>
+                        Mandatory: {typeof requirement.is_mandatory === 'boolean'
+                          ? requirement.is_mandatory ? 'Yes' : 'No'
+                          : 'Not stated'}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No structured requirements were extracted for this record.</p>
+              )}
+            </section>
+            {tender.missingDetails?.length > 0 && (
+              <section aria-label="Missing source details" className="modal-requirements">
+                <h3>Source details not available in the PDF</h3>
+                <ul>
+                  {tender.missingDetails.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <p className="modal-disclaimer">
-              This is a local seed record extracted from an official GeM document.
-              The document verification does not confirm whether the tender is
+              {tender.isDemoData === true
+                ? 'This is a demo seed record extracted from an official GeM document.'
+                : 'This tender record comes from the application database.'}
+              {' '}Document verification does not confirm whether the tender is
               currently open, closed, or cancelled. Confirm current details at the
               official source.
             </p>

@@ -10,6 +10,14 @@ const clauseIdentityMigrationUrl = new URL(
   "../../supabase/migrations/20261217090000_tender_requirement_clause_identity.sql",
   import.meta.url
 );
+const tenderDocumentsMigrationUrl = new URL(
+  "../../supabase/migrations/20261217100000_tender_documents_and_seed_flags.sql",
+  import.meta.url
+);
+const businessProfileMigrationUrl = new URL(
+  "../../supabase/migrations/20261217110000_business_profile_details.sql",
+  import.meta.url
+);
 
 test("tender identity migration adds required tender metadata and stable uniqueness", async () => {
   const migration = await readFile(migrationUrl, "utf8");
@@ -94,5 +102,67 @@ test("clause identity migration adds source context and retains existing require
 test("clause identity migration follows the tender identity migration", () => {
   assert.ok(
     clauseIdentityMigrationUrl.pathname.localeCompare(migrationUrl.pathname) > 0
+  );
+});
+
+test("tender document migration preserves provenance and keeps public data read-only", async () => {
+  const migration = await readFile(tenderDocumentsMigrationUrl, "utf8");
+
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS is_demo_seed BOOLEAN NOT NULL DEFAULT FALSE/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.tender_documents/);
+  for (const column of [
+    "source_document_id",
+    "source_url",
+    "source_portal",
+    "source_document_filename",
+    "extraction_status",
+    "extraction_completeness",
+    "missing_details",
+    "official_document_verified",
+    "verification_method",
+    "source_metadata",
+    "verified_at"
+  ]) {
+    assert.match(migration, new RegExp(`\\b${column}\\b`));
+  }
+  assert.match(migration, /UNIQUE \(tender_id, source_document_id\)/);
+  assert.match(migration, /ALTER TABLE public\.tender_documents ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /DROP POLICY IF EXISTS tender_documents_public_read/);
+  assert.match(migration, /GRANT SELECT ON public\.tender_documents TO anon, authenticated/);
+  assert.doesNotMatch(migration, /GRANT (?:INSERT|UPDATE|DELETE).*tender_documents/i);
+  assert.doesNotMatch(migration, /\b(?:DROP TABLE|DELETE FROM)\b/i);
+});
+
+test("tender documents migration follows all existing Supabase migrations", () => {
+  assert.ok(
+    tenderDocumentsMigrationUrl.pathname.localeCompare(clauseIdentityMigrationUrl.pathname) > 0
+  );
+});
+
+test("business profile migration adds the fields used by profile persistence", async () => {
+  const migration = await readFile(businessProfileMigrationUrl, "utf8");
+
+  for (const column of [
+    "business_type",
+    "year_established",
+    "udyam_registration_number",
+    "gstin",
+    "website",
+    "city",
+    "pin_code",
+    "full_address",
+    "business_category",
+    "services_offered",
+    "product_keywords",
+    "annual_turnover_range",
+    "employee_count_range",
+    "custom_certifications"
+  ]) {
+    assert.match(migration, new RegExp(`ADD COLUMN IF NOT EXISTS ${column}\\b`));
+  }
+  assert.match(migration, /pin_code IS NULL OR pin_code ~ '\^\[0-9\]\{6\}\$'/);
+  assert.doesNotMatch(migration, /\b(?:DROP TABLE|DROP COLUMN|DELETE FROM)\b/i);
+  assert.ok(
+    businessProfileMigrationUrl.pathname.localeCompare(tenderDocumentsMigrationUrl.pathname) > 0
   );
 });

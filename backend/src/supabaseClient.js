@@ -5,6 +5,27 @@ const serverAuthOptions = {
   persistSession: false,
   detectSessionInUrl: false
 };
+const requiredDatabaseTables = [
+  "profiles",
+  "businesses",
+  "tenders",
+  "tender_requirements",
+  "tender_documents",
+  "government_schemes",
+  "scheme_eligibility_rules",
+  "saved_tenders",
+  "saved_schemes",
+  "tender_match_history",
+  "embeddings"
+];
+const publicReadTables = new Set([
+  "tenders",
+  "tender_requirements",
+  "tender_documents",
+  "government_schemes",
+  "scheme_eligibility_rules",
+  "embeddings"
+]);
 
 export function readSupabaseConfig(env = process.env) {
   const url = readSupabaseUrl(env);
@@ -61,7 +82,9 @@ export async function checkSupabaseConnection({
     return {
       status: "not_configured",
       auth: "not_checked",
-      database: "not_checked"
+      database: "not_checked",
+      missingTables: [],
+      unavailableTables: []
     };
   }
 
@@ -72,7 +95,9 @@ export async function checkSupabaseConnection({
     return {
       status: "unavailable",
       auth: "unavailable",
-      database: "unavailable"
+      database: "unavailable",
+      missingTables: [],
+      unavailableTables: []
     };
   }
 
@@ -81,37 +106,59 @@ export async function checkSupabaseConnection({
   timeout.unref?.();
 
   try {
-    const [authResponse, databaseResponse] = await Promise.all([
+    const [authResult, tableResults] = await Promise.all([
       fetchImpl(new URL("/auth/v1/health", config.url), {
         method: "GET",
         headers: { apikey: config.anonKey },
         signal: controller.signal
-      }),
-      fetchImpl(new URL("/rest/v1/businesses?select=id&limit=0", config.url), {
-        method: "GET",
-        headers: {
-          apikey: config.anonKey,
-          Authorization: `Bearer ${config.anonKey}`
-        },
-        signal: controller.signal
-      })
+      }).then((response) => ({ ok: response.ok })).catch(() => ({ ok: false })),
+      Promise.all(requiredDatabaseTables.map(async (table) => {
+        try {
+          const response = await fetchImpl(
+            new URL(`/rest/v1/${table}?select=id&limit=0`, config.url),
+            {
+              method: "GET",
+              headers: {
+                apikey: config.anonKey,
+                Authorization: `Bearer ${config.anonKey}`
+              },
+              signal: controller.signal
+            }
+          );
+          let code = null;
+          if (!response.ok) {
+            try {
+              code = (await response.json())?.code ?? null;
+            } catch {
+              code = null;
+            }
+          }
+          return { table, ok: response.ok, code };
+        } catch {
+          return { table, ok: false, code: null };
+        }
+      }))
     ]);
 
-    let databasePayload = null;
-    if (!databaseResponse.ok) {
-      try {
-        databasePayload = await databaseResponse.json();
-      } catch {
-        databasePayload = null;
-      }
-    }
-
-    const auth = authResponse.ok ? "connected" : "unavailable";
-    const database = databaseResponse.ok
-      ? "connected"
-      : databasePayload?.code === "PGRST205"
-        ? "schema_unavailable"
-        : "unavailable";
+    const missingTables = tableResults
+      .filter(({ code }) => code === "PGRST205")
+      .map(({ table }) => table);
+    const unavailableTables = tableResults
+      .filter(({ table, ok, code }) => (
+        !ok
+        && code !== "PGRST205"
+        && !(code === "42501" && !publicReadTables.has(table))
+      ))
+      .map(({ table }) => table);
+    const publicReadFailures = tableResults.some(({ table, ok }) => (
+      publicReadTables.has(table) && !ok
+    ));
+    const database = missingTables.length
+      ? "schema_unavailable"
+      : unavailableTables.length || publicReadFailures
+        ? "unavailable"
+        : "connected";
+    const auth = authResult.ok ? "connected" : "unavailable";
     return {
       status: auth === "connected" && database === "connected"
         ? "connected"
@@ -119,13 +166,17 @@ export async function checkSupabaseConnection({
           ? "degraded"
           : "unavailable",
       auth,
-      database
+      database,
+      missingTables,
+      unavailableTables
     };
   } catch {
     return {
       status: "unavailable",
       auth: "unavailable",
-      database: "unavailable"
+      database: "unavailable",
+      missingTables: [],
+      unavailableTables: requiredDatabaseTables
     };
   } finally {
     clearTimeout(timeout);

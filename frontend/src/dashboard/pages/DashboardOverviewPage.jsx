@@ -6,13 +6,14 @@ import {
   Search,
 } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router-dom'
+import { useAuth } from '../../auth/useAuth'
 import MetricCard from '../components/MetricCard'
 import TenderCard from '../components/TenderCard'
 
 const quickActions = [
   {
     label: 'Update Business Profile',
-    detail: 'Sign in to manage your business details',
+    detail: 'Account feature',
     to: '/dashboard/profile',
     icon: Building2,
   },
@@ -24,18 +25,24 @@ const quickActions = [
   },
   {
     label: 'Check Eligibility',
-    detail: 'Sign in to review requirements',
+    detail: 'Account feature',
     to: '/dashboard/eligibility',
     icon: ClipboardCheck,
   },
 ]
 
 function DashboardOverviewPage() {
+  const { user } = useAuth()
+  const visibleQuickActions = user
+    ? quickActions
+    : quickActions.filter(({ to }) => to === '/dashboard/tenders')
   const {
     demoError,
     demoLoading,
     demoTenders,
+    personalActionError,
     savedTenderIds,
+    savingTenderReference,
     toggleSavedTender,
   } = useOutletContext()
   const verifiedDocuments = demoTenders.filter(
@@ -64,9 +71,9 @@ function DashboardOverviewPage() {
       tone: 'amber',
     },
     {
-      label: 'Saved this session',
+      label: 'Saved tenders',
       value: savedTenderIds.length,
-      note: 'Not persisted between sessions',
+      note: user ? 'Saved to your account' : 'Sign in to save tenders',
       icon: 'saved',
       tone: 'purple',
     },
@@ -94,6 +101,11 @@ function DashboardOverviewPage() {
           <MetricCard key={metric.label} {...metric} />
         ))}
       </section>
+      {personalActionError && (
+        <p className="form-feedback form-feedback--error" role="alert">
+          {personalActionError}
+        </p>
+      )}
 
       <div className="dashboard-overview-grid">
         <div className="dashboard-primary-column">
@@ -119,9 +131,11 @@ function DashboardOverviewPage() {
               <div className="tender-list">
                 {demoTenders.map((tender) => (
                   <TenderCard
-                    isSaved={savedTenderIds.includes(tender.id)}
+                    isSaved={savedTenderIds.includes(tender.reference)}
+                    isSaving={savingTenderReference === tender.reference}
                     key={tender.id}
-                    onToggleSave={() => toggleSavedTender(tender.id)}
+                    onToggleSave={() => toggleSavedTender(tender)}
+                    showSave={Boolean(user)}
                     tender={tender}
                   />
                 ))}
@@ -139,10 +153,15 @@ function DashboardOverviewPage() {
               </div>
             </div>
             <p className="profile-completion-help">
-              Sign in to manage a business profile and use personalized features.
+              {user
+                ? 'Manage your business details and personalized features.'
+                : 'Sign in to manage your profile and saved tenders. Public tender browsing remains available.'}
             </p>
-            <Link className="profile-complete-button" to="/dashboard/profile">
-              Manage Business Profile
+            <Link
+              className="profile-complete-button"
+              to={user ? '/dashboard/profile' : '/dashboard/tenders'}
+            >
+              {user ? 'Manage Business Profile' : 'Browse Tenders'}
               <ArrowRight aria-hidden="true" size={16} />
             </Link>
           </section>
@@ -154,7 +173,7 @@ function DashboardOverviewPage() {
               </div>
             </div>
             <div className="quick-actions-list">
-              {quickActions.map(({ label, detail, to, icon: Icon }) => (
+              {visibleQuickActions.map(({ label, detail, to, icon: Icon }) => (
                 <Link className="quick-action" key={to} to={to}>
                   <span className="quick-action-icon">
                     <Icon aria-hidden="true" />

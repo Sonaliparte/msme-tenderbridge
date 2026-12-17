@@ -18,14 +18,14 @@ function Footer() {
             <div className="footer-links">
               <Link to="/#features">Features</Link>
               <Link to="/#how-it-works">How it works</Link>
-              <Link to="/register">Get started</Link>
+              <Link to="/dashboard/tenders">Explore demo</Link>
             </div>
           </div>
           <div className="footer-column">
             <h3>Get in touch</h3>
             <div className="footer-links">
               <span>Contact details coming soon</span>
-              <Link to="/login">Log in</Link>
+              <Link to="/dashboard">Open public demo</Link>
             </div>
           </div>
         </div>

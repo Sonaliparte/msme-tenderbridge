@@ -1221,6 +1221,43 @@
   text-align: right;
 }
 
+.modal-requirements {
+  margin-top: 18px;
+  border-top: 1px solid #edf0f4;
+  padding-top: 14px;
+}
+
+.modal-requirements h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.84rem;
+}
+
+.modal-requirements p,
+.modal-requirements li {
+  color: #687a91;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.modal-requirements ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.modal-requirements li {
+  border-top: 1px solid #edf0f4;
+  padding: 9px 0;
+}
+
+.modal-requirements li strong {
+  color: #415771;
+}
+
+.modal-requirements li div {
+  margin-top: 3px;
+}
+
 .modal-disclaimer {
   margin: 16px 0 0;
   border-radius: 8px;

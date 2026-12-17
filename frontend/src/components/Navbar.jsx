@@ -3,6 +3,7 @@ import { Menu, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from './Button'
 import BrandLogo from './BrandLogo'
+import { useAuth } from '../auth/useAuth'
 
 const links = [
   { label: 'Home', to: '/' },
@@ -14,6 +15,8 @@ const links = [
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const { user } = useAuth()
+  const isAuthPage = ['/login', '/register'].includes(location.pathname)
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -40,11 +43,17 @@ function Navbar() {
           ))}
         </nav>
         <div className="nav-actions">
-          <Button size="small" to="/login" variant="ghost">
-            Log in
-          </Button>
-          <Button size="small" to="/register">
-            Get Started
+          {user ? (
+            <Button size="small" to="/dashboard">
+              Dashboard
+            </Button>
+          ) : !isAuthPage ? (
+            <Button size="small" to="/login" variant="secondary">
+              Sign in
+            </Button>
+          ) : null}
+          <Button size="small" to="/dashboard/tenders">
+            Explore Demo
           </Button>
         </div>
         <button

@@ -4,6 +4,7 @@ import {
   createRequestSupabaseClient,
   createSupabaseClient,
   createTrustedSupabaseClient,
+  checkSupabaseConnection,
   readSupabaseConfig
 } from "../src/supabaseClient.js";
 
@@ -99,4 +100,64 @@ test("trusted backend client reports a missing dedicated key without exposing va
     () => createTrustedSupabaseClient({ SUPABASE_URL: config.SUPABASE_URL }),
     (error) => error.message === "Missing required backend environment variable: SUPABASE_SERVICE_ROLE_KEY"
   );
+});
+
+test("health check separates Auth from database and accepts expected private-table RLS denials", async () => {
+  const result = await checkSupabaseConnection({
+    env: config,
+    fetchImpl: async (url) => {
+      const path = new URL(url).pathname;
+      if (path === "/auth/v1/health") return { ok: true };
+      const table = path.split("/").at(-1);
+      if (["profiles", "businesses", "saved_tenders", "saved_schemes", "tender_match_history"].includes(table)) {
+        return { ok: false, json: async () => ({ code: "42501" }) };
+      }
+      return { ok: true };
+    }
+  });
+
+  assert.deepEqual(result, {
+    status: "connected",
+    auth: "connected",
+    database: "connected",
+    missingTables: [],
+    unavailableTables: []
+  });
+});
+
+test("health check lists tables missing from the PostgREST schema cache", async () => {
+  const result = await checkSupabaseConnection({
+    env: config,
+    fetchImpl: async (url) => {
+      const path = new URL(url).pathname;
+      if (path === "/auth/v1/health") return { ok: true };
+      const table = path.split("/").at(-1);
+      return table === "tenders"
+        ? { ok: false, json: async () => ({ code: "PGRST205" }) }
+        : { ok: true };
+    }
+  });
+
+  assert.equal(result.auth, "connected");
+  assert.equal(result.database, "schema_unavailable");
+  assert.equal(result.status, "degraded");
+  assert.deepEqual(result.missingTables, ["tenders"]);
+});
+
+test("health check reports failed public table permissions separately", async () => {
+  const result = await checkSupabaseConnection({
+    env: config,
+    fetchImpl: async (url) => {
+      const path = new URL(url).pathname;
+      if (path === "/auth/v1/health") return { ok: true };
+      const table = path.split("/").at(-1);
+      return table === "tenders"
+        ? { ok: false, json: async () => ({ code: "42501" }) }
+        : { ok: true };
+    }
+  });
+
+  assert.equal(result.auth, "connected");
+  assert.equal(result.database, "unavailable");
+  assert.deepEqual(result.unavailableTables, ["tenders"]);
 });

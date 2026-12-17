@@ -1,7 +1,7 @@
 import express from "express";
 import { readFile } from "node:fs/promises";
+import { hashEmbeddingText, Param2EmbeddingError, Param2EmbeddingService } from "./param2EmbeddingService.js";
 import { createAuthMiddleware, getAuthenticatedUserSummary } from "./authMiddleware.js";
-import { Param2EmbeddingError } from "./param2EmbeddingService.js";
 import { checkSupabaseConnection } from "./supabaseClient.js";
 
 const verifiedTenderSeedUrl = new URL("../data/verified-tenders.json", import.meta.url);
@@ -15,10 +15,26 @@ const businessTextFields = new Set([
   "description_hi",
   "description_en",
   "industry",
-  "monthly_production_capacity_unit"
+  "monthly_production_capacity_unit",
+  "business_type",
+  "udyam_registration_number",
+  "gstin",
+  "website",
+  "city",
+  "pin_code",
+  "full_address",
+  "business_category",
+  "services_offered",
+  "annual_turnover_range",
+  "employee_count_range"
 ]);
-const businessArrayFields = new Set(["products", "certifications"]);
-const businessIntegerFields = new Set(["years_of_experience"]);
+const businessArrayFields = new Set([
+  "products",
+  "certifications",
+  "product_keywords",
+  "custom_certifications"
+]);
+const businessIntegerFields = new Set(["years_of_experience", "year_established"]);
 const businessNumberFields = new Set(["annual_turnover", "monthly_production_capacity"]);
 const businessFields = new Set([
   ...businessTextFields,
@@ -44,23 +60,56 @@ const businessSelect = [
   "certifications",
   "monthly_production_capacity",
   "monthly_production_capacity_unit",
+  "business_type",
+  "year_established",
+  "udyam_registration_number",
+  "gstin",
+  "website",
+  "city",
+  "pin_code",
+  "full_address",
+  "business_category",
+  "services_offered",
+  "product_keywords",
+  "annual_turnover_range",
+  "employee_count_range",
+  "custom_certifications",
   "created_at",
   "updated_at"
 ].join(",");
-const tenderSelect = "id,title,source_url,issuing_organization,deadline";
+const tenderSelect = [
+  "id",
+  "title",
+  "description",
+  "source_url",
+  "source_portal",
+  "official_tender_reference",
+  "issuing_organization",
+  "deadline",
+  "location",
+  "state",
+  "product_category",
+  "verification_date",
+  "status",
+  "is_demo_seed"
+].join(",");
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createApi({
   embeddingService,
   authenticateRequest = createAuthMiddleware(),
-  supabaseHealthCheck = checkSupabaseConnection
+  supabaseHealthCheck = checkSupabaseConnection,
+  frontendOrigin = process.env.FRONTEND_ORIGIN
 }) {
   if (!embeddingService || typeof embeddingService.embed !== "function") {
     throw new TypeError("An embedding service is required");
   }
 
   const app = express();
+  app.use(createCorsMiddleware(frontendOrigin));
   app.use(express.json({ limit: "1mb" }));
+  const demoSearchRateLimit = createFixedWindowRateLimiter();
+  const demoTenderVectorCache = new Map();
 
   app.get("/api/health", asyncRoute(async (_request, response) => {
     const supabase = await supabaseHealthCheck();
@@ -71,11 +120,24 @@ export function createApi({
     });
   }));
   app.get("/api/demo/tenders", asyncRoute(listDemoTenders));
+  app.post(
+    "/api/demo/search",
+    asyncRoute((request, response) => searchDemoTenders(
+      request,
+      response,
+      embeddingService,
+      demoTenderVectorCache,
+      demoSearchRateLimit
+    ))
+  );
   app.get("/api/auth/me", authenticateRequest, getAuthenticatedUserSummary);
   app.get("/api/businesses", authenticateRequest, asyncRoute(listBusinesses));
   app.post("/api/businesses", authenticateRequest, asyncRoute(createBusiness));
   app.get("/api/businesses/:businessId", authenticateRequest, asyncRoute(getBusiness));
   app.patch("/api/businesses/:businessId", authenticateRequest, asyncRoute(updateBusiness));
+  app.get("/api/saved/tenders", authenticateRequest, asyncRoute(listSavedTenders));
+  app.post("/api/saved/tenders", authenticateRequest, asyncRoute(saveTender));
+  app.delete("/api/saved/tenders", authenticateRequest, asyncRoute(unsaveTender));
   app.post(
     "/api/embeddings",
     authenticateRequest,
@@ -103,29 +165,8 @@ export function createApi({
 }
 
 async function listDemoTenders(_request, response) {
-  const records = JSON.parse(await readFile(verifiedTenderSeedUrl, "utf8"));
-  if (!Array.isArray(records)) {
-    throw new TypeError("Verified tender seed must be an array");
-  }
-
-  const tenders = records.map((record) => ({
-    id: record.official_tender_reference,
-    reference: record.official_tender_reference,
-    title: record.title,
-    buyer: record.issuing_organization ?? record.department ?? null,
-    location: record.location ?? record.state ?? null,
-    category: record.product_category ?? null,
-    description: record.description ?? null,
-    deadline: record.deadline ?? null,
-    sourcePortal: record.source_portal,
-    sourceUrl: record.source_url,
-    verificationDate: record.verification_date ?? null,
-    verificationStatus: record.source_metadata?.official_document_verified === true
-      ? "verified_official_document"
-      : "unverified",
-    liveStatus: "unverified",
-    isDemoData: true
-  }));
+  const records = await readVerifiedTenderSeed();
+  const tenders = records.map(mapDemoTender);
 
   return response.json({
     dataSource: "verified_tender_seed",
@@ -133,6 +174,112 @@ async function listDemoTenders(_request, response) {
     liveStatus: "unverified",
     tenders
   });
+}
+
+async function searchDemoTenders(
+  request,
+  response,
+  embeddingService,
+  vectorCache,
+  rateLimit
+) {
+  const body = request.body;
+  if (!isPlainObject(body)) {
+    return response.status(400).json({ error: "A JSON request body is required" });
+  }
+  const allowedFields = new Set(["query", "limit"]);
+  if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+    return response.status(400).json({ error: "Request contains unsupported fields" });
+  }
+  if (typeof body.query !== "string" || !body.query.trim() || body.query.length > 10000) {
+    return response.status(400).json({
+      error: "query must be a non-empty string of at most 10000 characters"
+    });
+  }
+  const limit = body.limit ?? 5;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    return response.status(400).json({ error: "limit must be an integer between 1 and 50" });
+  }
+  if (!rateLimit(request, response)) return;
+
+  const records = await readVerifiedTenderSeed();
+  const queryVector = await embeddingService.embed(body.query.trim());
+  const ranked = [];
+  for (const [index, record] of records.entries()) {
+    const vector = await getDemoTenderVector(record, embeddingService, vectorCache);
+    ranked.push({
+      record,
+      index,
+      similarity: Param2EmbeddingService.cosineSimilarity(queryVector, vector)
+    });
+  }
+  ranked.sort((left, right) => right.similarity - left.similarity || left.index - right.index);
+
+  return response.json({
+    dataSource: "verified_tender_seed",
+    isDemoData: true,
+    liveStatus: "unverified",
+    relevanceNote: "Cosine similarity is for discovery and is not an eligibility determination.",
+    results: ranked.slice(0, limit).map(({ record, similarity }) => ({
+      ...mapDemoTender(record),
+      similarity
+    }))
+  });
+}
+
+async function readVerifiedTenderSeed() {
+  const records = JSON.parse(await readFile(verifiedTenderSeedUrl, "utf8"));
+  if (!Array.isArray(records)) {
+    throw new TypeError("Verified tender seed must be an array");
+  }
+  return records;
+}
+
+function mapDemoTender(record) {
+  return {
+    id: record.official_tender_reference,
+    tenderId: record.official_tender_reference,
+    reference: record.official_tender_reference,
+    title: record.title,
+    buyer: record.issuing_organization ?? record.department ?? null,
+    organization: record.issuing_organization ?? record.department ?? null,
+    location: record.location ?? record.state ?? null,
+    category: record.product_category ?? null,
+    description: record.description ?? null,
+    deadline: record.deadline ?? null,
+    sourcePortal: record.source_portal,
+    sourceUrl: record.source_url,
+    verificationDate: record.verification_date ?? null,
+    sourceDocumentFilename: record.source_metadata?.source_document_filename ?? null,
+    requirements: Array.isArray(record.requirements) ? record.requirements : [],
+    missingDetails: Array.isArray(record.source_metadata?.missing_details)
+      ? record.source_metadata.missing_details
+      : [],
+    verificationStatus: record.source_metadata?.official_document_verified === true
+      ? "verified_official_document"
+      : "unverified",
+    liveStatus: "unverified",
+    isDemoData: true
+  };
+}
+
+function getDemoTenderVector(record, embeddingService, vectorCache) {
+  const text = [
+    record.title,
+    record.description,
+    record.product_category,
+    ...(record.relevant_keywords ?? [])
+  ].filter(Boolean).join("\n");
+  const hash = hashEmbeddingText(text);
+  const cached = vectorCache.get(hash);
+  if (cached) return cached;
+
+  const vectorPromise = embeddingService.embed(text).catch((error) => {
+    vectorCache.delete(hash);
+    throw error;
+  });
+  vectorCache.set(hash, vectorPromise);
+  return vectorPromise;
 }
 
 async function listBusinesses(request, response) {
@@ -199,6 +346,102 @@ async function updateBusiness(request, response) {
   if (error) return sendDatabaseError(response, error);
   if (!data) return response.status(404).json({ error: "Business profile not found" });
   return response.json({ business: data });
+}
+
+async function listSavedTenders(request, response) {
+  const { data: savedRows, error: savedError } = await request.supabase
+    .from("saved_tenders")
+    .select("tender_id,created_at")
+    .eq("profile_id", request.user.id)
+    .order("created_at", { ascending: false });
+  if (savedError) return sendDatabaseError(response, savedError);
+
+  const tenderIds = (savedRows ?? []).map((row) => row.tender_id);
+  if (tenderIds.length === 0) return response.json({ tenders: [] });
+
+  const { data: tenders, error: tenderError } = await request.supabase
+    .from("tenders")
+    .select(tenderSelect)
+    .in("id", tenderIds);
+  if (tenderError) return sendDatabaseError(response, tenderError);
+
+  const tenderById = new Map((tenders ?? []).map((tender) => [tender.id, tender]));
+  const results = (savedRows ?? []).flatMap((row) => {
+    const tender = tenderById.get(row.tender_id);
+    return tender ? [{ ...toTenderResponse(tender), savedAt: row.created_at }] : [];
+  });
+  return response.json({ tenders: results });
+}
+
+async function saveTender(request, response) {
+  const parsed = validateTenderIdentity(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+
+  const tender = await findTenderByIdentity(request, parsed.value);
+  if (tender.error) return sendDatabaseError(response, tender.error);
+  if (!tender.data) return response.status(404).json({ error: "Tender is not in the database yet" });
+
+  const { data: existing, error: lookupError } = await request.supabase
+    .from("saved_tenders")
+    .select("id")
+    .eq("profile_id", request.user.id)
+    .eq("tender_id", tender.data.id)
+    .maybeSingle();
+  if (lookupError) return sendDatabaseError(response, lookupError);
+  if (existing) return response.json({ saved: true });
+
+  const { error } = await request.supabase
+    .from("saved_tenders")
+    .insert({ profile_id: request.user.id, tender_id: tender.data.id });
+  if (error?.code === "23505") return response.json({ saved: true });
+  if (error) return sendDatabaseError(response, error);
+  return response.status(201).json({ saved: true });
+}
+
+async function unsaveTender(request, response) {
+  const parsed = validateTenderIdentity(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+
+  const tender = await findTenderByIdentity(request, parsed.value);
+  if (tender.error) return sendDatabaseError(response, tender.error);
+  if (!tender.data) return response.status(404).json({ error: "Tender is not in the database yet" });
+
+  const { error } = await request.supabase
+    .from("saved_tenders")
+    .delete()
+    .eq("profile_id", request.user.id)
+    .eq("tender_id", tender.data.id);
+  if (error) return sendDatabaseError(response, error);
+  return response.json({ saved: false });
+}
+
+async function findTenderByIdentity(request, identity) {
+  const { data, error } = await request.supabase
+    .from("tenders")
+    .select("id")
+    .eq("source_portal", identity.source_portal)
+    .eq("official_tender_reference", identity.official_tender_reference)
+    .maybeSingle();
+  return { data, error };
+}
+
+function validateTenderIdentity(body) {
+  if (!isPlainObject(body)) return { error: "A JSON object is required" };
+  const allowedFields = new Set(["source_portal", "official_tender_reference"]);
+  if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+    return { error: "Request contains unsupported fields" };
+  }
+  for (const field of allowedFields) {
+    if (typeof body[field] !== "string" || !body[field].trim() || body[field].length > 500) {
+      return { error: `${field} must be a non-empty string of at most 500 characters` };
+    }
+  }
+  return {
+    value: {
+      source_portal: body.source_portal.trim(),
+      official_tender_reference: body.official_tender_reference.trim()
+    }
+  };
 }
 
 async function embedBusinessDescription(request, response, embeddingService) {
@@ -286,20 +529,33 @@ async function searchTenders(request, response, embeddingService) {
   const results = rankedMatches.flatMap((match) => {
     const tender = tenderById.get(match.tenderId);
     if (!tender) return [];
-    return [{
-      tenderId: tender.id,
-      title: tender.title,
-      organization: tender.issuing_organization,
-      sourceUrl: tender.source_url,
-      deadline: tender.deadline,
-      similarity: match.similarity
-    }];
+    return [{ ...toTenderResponse(tender), similarity: match.similarity }];
   });
 
   return response.json({
     relevanceNote: "Semantic relevance is not an eligibility determination.",
     results
   });
+}
+
+function toTenderResponse(tender) {
+  return {
+    id: tender.id,
+    tenderId: tender.id,
+    title: tender.title,
+    buyer: tender.issuing_organization,
+    organization: tender.issuing_organization,
+    reference: tender.official_tender_reference,
+    sourcePortal: tender.source_portal,
+    sourceUrl: tender.source_url,
+    deadline: tender.deadline,
+    location: tender.location ?? tender.state,
+    category: tender.product_category,
+    description: tender.description,
+    verificationDate: tender.verification_date,
+    liveStatus: tender.status ?? "unknown",
+    isDemoData: tender.is_demo_seed === true
+  };
 }
 
 async function findOwnedBusiness(request, businessId, columns) {
@@ -332,6 +588,26 @@ function validateBusinessPayload(body, { requireName }) {
       if (field === "business_name" && (fieldValue === null || !fieldValue.trim())) {
         return { error: "business_name must be a non-empty string" };
       }
+      if (field === "pin_code" && fieldValue !== null && !/^\d{6}$/.test(fieldValue)) {
+        return { error: "pin_code must contain exactly six digits or be null" };
+      }
+      if (field === "website" && fieldValue !== null) {
+        try {
+          const website = new URL(fieldValue);
+          if (website.protocol !== "https:" && website.protocol !== "http:") {
+            return { error: "website must use HTTP or HTTPS" };
+          }
+        } catch {
+          return { error: "website must be a valid HTTP(S) URL" };
+        }
+      }
+      if (
+        field === "gstin"
+        && fieldValue !== null
+        && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(fieldValue)
+      ) {
+        return { error: "gstin must be a valid 15-character GSTIN or null" };
+      }
       if (typeof fieldValue === "string" && fieldValue.length > 10000) {
         return { error: `${field} must not exceed 10000 characters` };
       }
@@ -357,6 +633,13 @@ function validateBusinessPayload(body, { requireName }) {
         && (!Number.isInteger(fieldValue) || fieldValue < 0 || fieldValue > 2147483647)
       ) {
         return { error: `${field} must be a non-negative integer or null` };
+      }
+      if (
+        field === "year_established"
+        && fieldValue !== null
+        && (fieldValue < 1900 || fieldValue > new Date().getFullYear())
+      ) {
+        return { error: "year_established must be between 1900 and the current year" };
       }
       value[field] = fieldValue;
       continue;
@@ -396,6 +679,71 @@ function normalizeAndRankMatches(matches) {
       return { tenderId: match.tender_id, similarity, index };
     })
     .sort((left, right) => right.similarity - left.similarity || left.index - right.index);
+}
+
+function createFixedWindowRateLimiter({ limit = 8, windowMs = 60_000 } = {}) {
+  const requestsByIp = new Map();
+  return (request, response) => {
+    const now = Date.now();
+    for (const [ip, bucket] of requestsByIp) {
+      if (bucket.resetAt <= now) requestsByIp.delete(ip);
+    }
+
+    const ip = request.ip ?? request.socket.remoteAddress ?? "unknown";
+    let bucket = requestsByIp.get(ip);
+    if (!bucket) {
+      if (requestsByIp.size >= 2048) {
+        requestsByIp.delete(requestsByIp.keys().next().value);
+      }
+      bucket = { count: 0, resetAt: now + windowMs };
+      requestsByIp.set(ip, bucket);
+    }
+    if (bucket.count >= limit) {
+      response.setHeader("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
+      response.status(429).json({ error: "Too many semantic searches. Try again shortly." });
+      return false;
+    }
+
+    bucket.count += 1;
+    return true;
+  };
+}
+
+function createCorsMiddleware(frontendOrigin) {
+  const allowedOrigin = normalizeFrontendOrigin(frontendOrigin);
+  return (request, response, next) => {
+    const origin = request.get("origin");
+    if (!origin || origin !== allowedOrigin) {
+      if (origin && request.method === "OPTIONS") return response.sendStatus(403);
+      return next();
+    }
+
+    response.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    response.setHeader("Vary", "Origin");
+    if (request.method === "OPTIONS") return response.sendStatus(204);
+    return next();
+  };
+}
+
+function normalizeFrontendOrigin(frontendOrigin) {
+  if (!frontendOrigin?.trim()) return null;
+  let url;
+  try {
+    url = new URL(frontendOrigin.trim());
+  } catch {
+    throw new TypeError("FRONTEND_ORIGIN must be an HTTP(S) origin");
+  }
+  if (
+    (url.protocol !== "http:" && url.protocol !== "https:")
+    || url.pathname !== "/"
+    || url.search
+    || url.hash
+  ) {
+    throw new TypeError("FRONTEND_ORIGIN must be an HTTP(S) origin without a path");
+  }
+  return url.origin;
 }
 
 function sendDatabaseError(response, error) {

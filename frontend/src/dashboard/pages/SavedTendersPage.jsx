@@ -4,10 +4,12 @@ import Button from '../../components/Button'
 import TenderCard from '../components/TenderCard'
 
 function SavedTendersPage() {
-  const { demoTenders, savedTenderIds, toggleSavedTender } = useOutletContext()
-  const savedTenders = demoTenders.filter((tender) =>
-    savedTenderIds.includes(tender.id),
-  )
+  const {
+    personalActionError,
+    savedTenderRecords,
+    savingTenderReference,
+    toggleSavedTender,
+  } = useOutletContext()
 
   return (
     <div className="dashboard-page">
@@ -15,20 +17,26 @@ function SavedTendersPage() {
         <span className="dashboard-eyebrow">Your shortlist</span>
         <h2>Saved Tenders</h2>
         <p>
-          Keep verified GeM seed records together while you decide what to review.
+          Keep tenders from your database shortlist together while you decide what to review.
         </p>
       </section>
-      {savedTenders.length ? (
+      {personalActionError && (
+        <p className="form-feedback form-feedback--error" role="alert">
+          {personalActionError}
+        </p>
+      )}
+      {savedTenderRecords.length ? (
         <>
           <div className="saved-session-note">
-            Saved selections are temporary and stay only in this browser session.
+            Saved tenders are associated with your authenticated account.
           </div>
           <div className="tender-list">
-            {savedTenders.map((tender) => (
+            {savedTenderRecords.map((tender) => (
               <TenderCard
                 isSaved
+                isSaving={savingTenderReference === tender.reference}
                 key={tender.id}
-                onToggleSave={() => toggleSavedTender(tender.id)}
+                onToggleSave={() => toggleSavedTender(tender)}
                 tender={tender}
               />
             ))}
@@ -41,8 +49,8 @@ function SavedTendersPage() {
           </span>
           <h3>No tenders saved yet</h3>
           <p>
-            Save a verified GeM seed record to see it here. Saved items are temporary
-            in this browser session.
+            Save a tender from the opportunity list to see it here. Your saved list
+            is loaded from your authenticated account.
           </p>
           <Button to="/dashboard/tenders">
             <Search aria-hidden="true" size={16} />

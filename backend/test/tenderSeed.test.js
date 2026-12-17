@@ -91,7 +91,7 @@ test("dataset validation rejects incomplete tender provenance", () => {
   assert.deepEqual(result.errors, ["Record 1: source_url is required"]);
 });
 
-test("source metadata is validated but omitted from ingestion records", () => {
+test("source metadata is validated and preserved for ingestion", () => {
   const record = {
     ...validTender,
     source_document_id: validTender.source_url,
@@ -108,7 +108,8 @@ test("source metadata is validated but omitted from ingestion records", () => {
   assert.equal(result.valid, true);
   assert.deepEqual(result.records, [{
     ...validTender,
-    source_document_id: validTender.source_url
+    source_document_id: validTender.source_url,
+    source_metadata: record.source_metadata
   }]);
 });
 
@@ -135,18 +136,21 @@ test("execution mode passes validated records to the ingestion service", async (
   try {
     await writeFile(datasetPath, JSON.stringify([validTender]));
     let receivedRecords;
+    let ingestionOptions;
     const result = await runTenderSeed({
       mode: "execute",
       datasetPath,
       serviceFactory: () => ({
-        ingestMany: async (records) => {
+        ingestMany: async (records, options) => {
           receivedRecords = records;
+          ingestionOptions = options;
           return [{ id: "test-id" }];
         }
       })
     });
 
     assert.deepEqual(receivedRecords, [validTender]);
+    assert.deepEqual(ingestionOptions, { isDemoSeed: true });
     assert.deepEqual(result, { mode: "execute", recordCount: 1, written: true });
   } finally {
     await unlink(datasetPath);
