@@ -7,9 +7,9 @@
 ---
 Presentation link: [TenderBridge.pptx](https://github.com/user-attachments/files/36494449/TenderBridge.pptx)
 
-> **TenderBridge helps small Indian manufacturers find government tenders that fit their business, in their own language, and shows what they are missing before they apply.**
+ **TenderBridge helps small Indian manufacturers find government tenders that fit their business, in their own language, and shows what they are missing before they apply.**
 
-> "The government buys a lot from small manufacturers, but most owners never find the right tenders. They are spread across portals, written in long English documents, and the eligibility rules are hard to read. With TenderBridge, the owner creates a business profile in their own language. We recommend tenders that match what they actually make, check their profile against the tender's requirements, show what is missing, suggest MSME schemes, and link to the original government source so they can verify everything."
+ "The government buys a lot from small manufacturers, but most owners never find the right tenders. They are spread across portals, written in long English documents, and the eligibility rules are hard to read. With TenderBridge, the owner creates a business profile in their own language. We recommend tenders that match what they actually make, check their profile against the tender's requirements, show what is missing, suggest MSME schemes, and link to the original government source so they can verify everything."
  
 **MSME** stands for **Micro, Small and Medium Enterprises**, which is India's name for smaller businesses.
 
