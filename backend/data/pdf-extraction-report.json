@@ -1,0 +1,108 @@
+{
+  "scan_status": "complete",
+  "scan_scope": "Five explicitly supplied task attachments in C:/Users/sonal/Downloads",
+  "pdf_count": 5,
+  "document_candidate_count": 5,
+  "verified_record_count": 5,
+  "live_status_verified_count": 0,
+  "duplicate_bid_numbers": [],
+  "records": [
+    {
+      "file": "GeM-Bidding-10264920.pdf",
+      "pages": 11,
+      "official_tender_reference": "GEM/2026/B/8359667",
+      "title": "MT STORES",
+      "issuing_organization": "Indian Army",
+      "deadline_source_text": "17-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "verification_status": "official_document_sha256_match",
+      "missing_fields": [
+        "publication_date",
+        "estimated_value",
+        "separate item Specification Document contents",
+        "BOQ Detail Document contents"
+      ],
+      "live_status": "unknown",
+      "deadline_review": "not_yet_elapsed_as_of_verification"
+    },
+    {
+      "file": "GeM-Bidding-10149259.pdf",
+      "pages": 6,
+      "official_tender_reference": "GEM/2026/B/8259585",
+      "title": "CASING MOC: POLY PROPYLENE (INJECTION MOULDED) SUITABLE FOR LEAKLESS MAKE CENTRIFUGAL PUMP",
+      "issuing_organization": "Directorate Of Purchase And Stores",
+      "deadline_source_text": "17-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "verification_status": "official_document_sha256_match",
+      "missing_fields": [
+        "publication_date",
+        "estimated_value",
+        "Buyer Specification Document contents",
+        "numeric experience/turnover threshold"
+      ],
+      "live_status": "unknown",
+      "deadline_review": "not_yet_elapsed_as_of_verification"
+    },
+    {
+      "file": "GeM-Bidding-10229736.pdf",
+      "pages": 12,
+      "official_tender_reference": "GEM/2026/B/8329154",
+      "title": "Supply of E and M items as per specification document",
+      "issuing_organization": "Delhi Jal Board (DJB)",
+      "deadline_source_text": "17-12-2026 09:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "verification_status": "official_document_sha256_match",
+      "missing_fields": [
+        "publication_date",
+        "estimated_value",
+        "separate item Specification Document contents"
+      ],
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required"
+    },
+    {
+      "file": "GeM-Bidding-10216316.pdf",
+      "pages": 6,
+      "official_tender_reference": "GEM/2026/B/8317504",
+      "title": "Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2) - Industry Unit; Power House Equipment; Service Provider",
+      "issuing_organization": "Bhakra Beas Management Board",
+      "deadline_source_text": "17-12-2026 09:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "verification_status": "official_document_sha256_match",
+      "missing_fields": [
+        "publication_date",
+        "estimated_value",
+        "buyer scope-of-work attachment 1795672706.pdf",
+        "buyer terms-and-conditions/deductions attachment 1795672717.pdf",
+        "buyer repair-work-details attachment 1795672803.pdf"
+      ],
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required"
+    },
+    {
+      "file": "GeM-Bidding-10247995.pdf",
+      "pages": 9,
+      "official_tender_reference": "GEM/2026/B/8344822",
+      "title": "TSS BOQ",
+      "issuing_organization": "Indian Army",
+      "deadline_source_text": "14-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "verification_status": "official_document_sha256_match",
+      "missing_fields": [
+        "publication_date",
+        "estimated_value",
+        "separate item Specification Document contents",
+        "BOQ Detail Document contents",
+        "numeric bidder turnover threshold"
+      ],
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required"
+    }
+  ],
+  "note": "The five local files were compared byte-for-byte with the corresponding public official GeM PDF endpoints using SHA-256. This verifies document provenance, not current tender status. Referenced buyer specifications and BOQ attachments not included with the supplied PDFs remain unavailable."
+}

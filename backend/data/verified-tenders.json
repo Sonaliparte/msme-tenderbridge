@@ -1,0 +1,503 @@
+[
+  {
+    "official_tender_reference": "GEM/2026/B/8359667",
+    "title": "MT STORES",
+    "description": "Adblue Pump Module ATS Silencer , Fuel Filter , LU Release Bearing , Radial Shaft Sealing Ring , V Ribbed Belt , LU Engine Wiring Harness , Propeller Shaft , Air Filter , Rear View Mirror , Brake Shoe Rear. Total Quantity: 11.",
+    "department": "Department Of Military Affairs",
+    "issuing_organization": "Indian Army",
+    "product_category": "Adblue Pump Module ATS Silencer , Fuel Filter , LU Release Bearing , Radial Shaft Sealing Ring , V Ribbed Belt , LU Engine Wiring Harness , Propeller Shaft , Air Filter , Rear View Mirror , Brake Shoe Rear",
+    "relevant_keywords": [
+      "Adblue Pump Module ATS Silencer",
+      "Fuel Filter",
+      "LU Release Bearing",
+      "Radial Shaft Sealing Ring",
+      "V Ribbed Belt",
+      "LU Engine Wiring Harness",
+      "Propeller Shaft",
+      "Air Filter",
+      "Rear View Mirror",
+      "Brake Shoe Rear"
+    ],
+    "location": null,
+    "state": null,
+    "estimated_value": null,
+    "emd_amount": null,
+    "deadline": "2026-12-17T10:00:00+05:30",
+    "source_portal": "GeM",
+    "source_url": "https://bidplus.gem.gov.in/showbidDocument/10264920",
+    "publication_date": null,
+    "verification_date": "2026-12-17T09:52:41+05:30",
+    "status": "unknown",
+    "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10264920",
+    "requirements": [
+      {
+        "requirement_type": "seller_document",
+        "description": "Certificate (Requested in ATC)",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10264920",
+        "clause_reference": null,
+        "requirement_scope": "seller_submission",
+        "source_context": "Document required from seller"
+      },
+      {
+        "requirement_type": "technical_compliance",
+        "description": "Compliance of BoQ specification and supporting document",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10264920",
+        "clause_reference": null,
+        "requirement_scope": "technical_compliance",
+        "source_context": "Document required from seller"
+      },
+      {
+        "requirement_type": "quantity",
+        "description": "Total Quantity",
+        "required_value": "11",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10264920",
+        "clause_reference": null,
+        "requirement_scope": "total_quantity",
+        "source_context": "GeM bid overview"
+      }
+    ],
+    "source_metadata": {
+      "source_document_filename": "GeM-Bidding-10264920.pdf",
+      "document_dated": "07-12-2026",
+      "deadline_source_text": "17-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "missing_details": [
+        "The separate item Specification Document and BOQ Detail Document are referenced as View File documents; their contents are not in the supplied PDF.",
+        "No explicit publication date field or numeric estimated value was found in the supplied PDF."
+      ],
+      "official_document_verified": true,
+      "verification_method": "The supplied PDF was byte-identical by SHA-256 to the official GeM document endpoint, which returned HTTP 200 application/pdf.",
+      "live_status": "unknown",
+      "deadline_review": "not_yet_elapsed_as_of_verification",
+      "mse_experience_turnover_relaxation": "No",
+      "startup_experience_turnover_relaxation": "No"
+    }
+  },
+  {
+    "official_tender_reference": "GEM/2026/B/8259585",
+    "title": "CASING MOC: POLY PROPYLENE (INJECTION MOULDED) SUITABLE FOR LEAKLESS MAKE CENTRIFUGAL PUMP",
+    "description": "CASING MOC: POLY PROPYLENE (INJECTION MOULDED) SUITABLE FOR LEAKLESS MAKE CENTRIFUGAL PUMP, MODEL: LCP – 70.",
+    "department": "Department Of Atomic Energy",
+    "issuing_organization": "Directorate Of Purchase And Stores",
+    "product_category": "CASING MOC: POLY PROPYLENE (INJECTION MOULDED) SUITABLE FOR LEAKLESS MAKE CENTRIFUGAL PUMP",
+    "relevant_keywords": [
+      "CASING MOC: POLY PROPYLENE (INJECTION MOULDED)",
+      "LEAKLESS MAKE CENTRIFUGAL PUMP",
+      "MODEL: LCP – 70"
+    ],
+    "location": "628152, STORES UNIT ZIRCONIUM COMPLEX P.O. PAZHAYAKAYAL SRIVAIKUNDAM TALUK",
+    "state": null,
+    "estimated_value": null,
+    "emd_amount": null,
+    "deadline": "2026-12-17T10:00:00+05:30",
+    "source_portal": "GeM",
+    "source_url": "https://bidplus.gem.gov.in/showbidDocument/10149259",
+    "publication_date": null,
+    "verification_date": "2026-12-17T09:52:41+05:30",
+    "status": "unknown",
+    "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10149259",
+    "requirements": [
+      {
+        "requirement_type": "seller_document",
+        "description": "OEM Authorization Certificate",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10149259",
+        "clause_reference": null,
+        "requirement_scope": "seller_submission",
+        "source_context": "Document required from seller"
+      },
+      {
+        "requirement_type": "eligibility",
+        "description": "Vendor shall be OEM or authorized dealer of M/s. Leakless (India) Engineering and valid dealership certificate shall be enclosed along with offer.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10149259",
+        "clause_reference": null,
+        "requirement_scope": "vendor_qualification",
+        "source_context": "Buyer Added Bid Specific ATC / VENDOR EVALUATION CRITERIA"
+      },
+      {
+        "requirement_type": "technical",
+        "description": "CASING MOC: POLY PROPYLENE (INJECTION MOULDED) SUITABLE FOR LEAKLESS MAKE CENTRIFUGAL PUMP",
+        "required_value": "4",
+        "unit": "pieces",
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10149259",
+        "clause_reference": null,
+        "requirement_scope": "product_quantity",
+        "source_context": "Item Category and Consignees/Reporting Officer and Quantity"
+      }
+    ],
+    "source_metadata": {
+      "source_document_filename": "GeM-Bidding-10149259.pdf",
+      "document_dated": "23-11-2026",
+      "deadline_source_text": "17-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "missing_details": [
+        "The Buyer Specification Document is referenced for download; its detailed specification contents are not in the supplied PDF.",
+        "No explicit publication date field, numeric estimated value, or numeric experience/turnover threshold was found in the supplied PDF."
+      ],
+      "official_document_verified": true,
+      "verification_method": "The supplied PDF was byte-identical by SHA-256 to the official GeM document endpoint, which returned HTTP 200 application/pdf.",
+      "live_status": "unknown",
+      "deadline_review": "not_yet_elapsed_as_of_verification",
+      "mse_experience_turnover_relaxation": "Yes | Complete",
+      "startup_experience_turnover_relaxation": "Yes | Complete",
+      "emd_required": "No"
+    }
+  },
+  {
+    "official_tender_reference": "GEM/2026/B/8329154",
+    "title": "Supply of E and M items as per specification document",
+    "description": "Supply of Double flanged G I pipe of 50 mm dia medium class each of 3 mtrs long duly threaded on both ends welded and fitted with G I flange on both ends having the slot; Supply of PVC insulated PVC sheathed flat cable with plain copper conductor having 3 cores for submersible motor of 4 sq mm size; Supply of Nut Bolts; Supply of Rubber packing 50 mm dia; Lowering and Lifting of Submersible pump sets from bore by taking out double flanged GI Pipe Submersible Pump Set. Total Quantity: 575.",
+    "department": "Delhi Jal Board (djb)",
+    "issuing_organization": "Delhi Jal Board (DJB)",
+    "product_category": "Supply of Double flanged G I pipe of 50 mm dia medium class each of 3 mtrs long duly threaded on both ends welded and fitted with G I flange on both ends having the slot; Supply of PVC insulated PVC sheathed flat cable with plain copper conductor having 3 cores for submersible motor of 4 sq mm size; Supply of Nut Bolts; Supply of Rubber packing 50 mm dia; Lowering and Lifting of Submersible pump sets from bore by taking out double flanged GI Pipe Submersible Pump Set",
+    "relevant_keywords": [
+      "Double flanged G I pipe",
+      "PVC insulated PVC sheathed flat cable",
+      "submersible motor",
+      "Nut Bolts",
+      "Rubber packing 50 mm dia",
+      "Submersible pump sets",
+      "E and M items"
+    ],
+    "location": null,
+    "state": "Delhi",
+    "estimated_value": null,
+    "emd_amount": 20000,
+    "deadline": "2026-12-17T09:00:00+05:30",
+    "source_portal": "GeM",
+    "source_url": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+    "publication_date": null,
+    "verification_date": "2026-12-17T09:52:41+05:30",
+    "status": "unknown",
+    "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+    "requirements": [
+      {
+        "requirement_type": "turnover",
+        "description": "Minimum Average Annual Turnover of the bidder (For the last 3 Financial Years)",
+        "required_value": "5 Lakh (s)",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": null,
+        "requirement_scope": "bidder_turnover",
+        "source_context": "GeM bid overview"
+      },
+      {
+        "requirement_type": "experience",
+        "description": "Years of Past Experience Required for same/similar service",
+        "required_value": "3 Year (s)",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": null,
+        "requirement_scope": "past_experience",
+        "source_context": "GeM bid overview"
+      },
+      {
+        "requirement_type": "past_performance",
+        "description": "Past Performance",
+        "required_value": "50 %",
+        "unit": "bid quantity",
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": null,
+        "requirement_scope": "past_performance",
+        "source_context": "GeM bid overview"
+      },
+      {
+        "requirement_type": "eligibility",
+        "description": "On behalf of DJB, EE(E&M)M-12 invite Gem Bid on item rate basis from the contractors of DJB/ MES/ CPWD/ PWD/ Railway /any Delhi Govt. departments registered in appropriate category, class & tendering limit who have executed similar nature of works & from manufacturers /authorized service centres /authorized distributors /authorized dealers for their specific works.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": null,
+        "requirement_scope": "bidder_registration_and_similar_work",
+        "source_context": "Buyer Added Bid Specific ATC / Eligibility Criteria"
+      },
+      {
+        "requirement_type": "affidavit",
+        "description": "The bidder shall submit a scanned copy of an undertaking on e-Non-Judicial Stamp Paper, duly notarized in the prescribed format, declaring that the firm has not been debarred/blacklisted by any Government Department/PSU/Autonomous Body as on the date of submission of Bid. The affidavit shall be valid for at least one month from the date of opening of the Bid. The firm shall also give an undertaking that no relative by blood relation of the bidder/proprietor/partners/directors is working in Delhi Jal Board.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "1",
+        "requirement_scope": "affidavit_and_conflict_of_interest",
+        "source_context": "Buyer Added Bid Specific ATC / Affidavit / Undertaking"
+      },
+      {
+        "requirement_type": "statutory_documents",
+        "description": "The bidder shall submit copies of the latest ITR, GST Registration, PAN and other applicable statutory registrations/documents and shall comply with all prevailing statutory requirements.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "2",
+        "requirement_scope": "statutory_documents",
+        "source_context": "Buyer Added Bid Specific ATC / Statutory Documents"
+      },
+      {
+        "requirement_type": "pending_work_status",
+        "description": "The bid shall not be considered in case the bidder has failed to complete any already awarded work/supply order within the stipulated completion period or has failed to respond to departmental requirements during the applicable Defect Liability/Guarantee Period. The bidder shall submit a certificate that no work is pending beyond the stipulated completion period in the Division of EE(E&M) M-12.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "3",
+        "requirement_scope": "pending_work_status",
+        "source_context": "Buyer Added Bid Specific ATC / Pending Works / Performance"
+      },
+      {
+        "requirement_type": "certification",
+        "description": "For E&M works requiring an electrical licence, the firm shall possess a valid Electrical Contractor Licence issued by the competent authority and shall submit a copy thereof with the Technical Bid.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "4",
+        "requirement_scope": "electrical_licence",
+        "source_context": "Buyer Added Bid Specific ATC / Electrical Licence"
+      },
+      {
+        "requirement_type": "bid_condition",
+        "description": "Conditional Bids shall be rejected outright. Bids containing material ambiguity or deviation from the NIT conditions shall also be liable to rejection.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "5",
+        "requirement_scope": "bid_conditions",
+        "source_context": "Buyer Added Bid Specific ATC / Conditional / Ambiguous Bids"
+      },
+      {
+        "requirement_type": "seller_document",
+        "description": "All documents submitted with the Technical Bid shall be clear, legible, readable and complete. Non-submission of mandatory documents or submission of illegible documents may render the bid liable to rejection.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "7",
+        "requirement_scope": "technical_bid_documents",
+        "source_context": "Buyer Added Bid Specific ATC / Submission of Documents"
+      },
+      {
+        "requirement_type": "eligibility",
+        "description": "The bidder shall be the Manufacturer or an Authorized Dealer of the Manufacturer for the material/equipment offered and shall submit valid documentary proof wherever required.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "12",
+        "requirement_scope": "manufacturer_or_authorized_dealer",
+        "source_context": "Buyer Added Bid Specific ATC / Manufacturer / Authorized Dealer"
+      },
+      {
+        "requirement_type": "technical_compliance",
+        "description": "Only makes approved/accepted by Delhi Jal Board and specified in the NIT/BOQ shall be acceptable.",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "13",
+        "requirement_scope": "approved_make",
+        "source_context": "Buyer Added Bid Specific ATC / Approved Make"
+      },
+      {
+        "requirement_type": "emd",
+        "description": "EMD Amount",
+        "required_value": "20000",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10229736",
+        "clause_reference": "15",
+        "requirement_scope": "earnest_money_deposit",
+        "source_context": "GeM EMD Detail and Buyer Added Bid Specific ATC"
+      }
+    ],
+    "source_metadata": {
+      "source_document_filename": "GeM-Bidding-10229736.pdf",
+      "document_dated": "01-12-2026",
+      "deadline_source_text": "17-12-2026 09:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "missing_details": [
+        "The separate item Specification Documents are referenced as View File documents; their technical contents are not in the supplied PDF.",
+        "No explicit publication date field or numeric estimated bid value was found in the supplied PDF."
+      ],
+      "official_document_verified": true,
+      "verification_method": "The supplied PDF was byte-identical by SHA-256 to the official GeM document endpoint, which returned HTTP 200 application/pdf.",
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required",
+      "buyer_organization_source": "Buyer Added Bid Specific ATC identifies EE(E&M)M-12 of Delhi Jal Board (DJB).",
+      "emd_source_text": "EMD Amount: 20000",
+      "mse_relaxation": "No",
+      "startup_relaxation": "No"
+    }
+  },
+  {
+    "official_tender_reference": "GEM/2026/B/8317504",
+    "title": "Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2) - Industry Unit; Power House Equipment; Service Provider",
+    "description": "Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2) - Industry Unit; Power House Equipment; Service Provider. Contract Period: 6 Month(s).",
+    "department": "Bhakra Beas Managemet Board",
+    "issuing_organization": "Bhakra Beas Management Board",
+    "product_category": "Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2) - Industry Unit; Power House Equipment; Service Provider",
+    "relevant_keywords": [
+      "Power House Equipment",
+      "Repair",
+      "Maintenance",
+      "Installation of Plant/ Systems/Equipments"
+    ],
+    "location": "SDO S&T, Main Store, BBMB (PW), Near Pong Power House, Near Sansarpur Terrace, District Kangra, HP-176501",
+    "state": "HP",
+    "estimated_value": null,
+    "emd_amount": null,
+    "deadline": "2026-12-17T09:00:00+05:30",
+    "source_portal": "GeM",
+    "source_url": "https://bidplus.gem.gov.in/showbidDocument/10216316",
+    "publication_date": null,
+    "verification_date": "2026-12-17T09:52:41+05:30",
+    "status": "unknown",
+    "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10216316",
+    "requirements": [],
+    "source_metadata": {
+      "source_document_filename": "GeM-Bidding-10216316.pdf",
+      "document_dated": "26-11-2026",
+      "deadline_source_text": "17-12-2026 09:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "missing_details": [
+        "The buyer scope-of-work attachment 1795672706.pdf is referenced but is not included in the supplied PDF.",
+        "The buyer terms-and-conditions/deductions attachment 1795672717.pdf is referenced but is not included in the supplied PDF.",
+        "The buyer repair-work-details attachment 1795672803.pdf is referenced but is not included in the supplied PDF.",
+        "Detailed scope, eligibility criteria, and technical specifications in those buyer attachments cannot be extracted from this PDF."
+      ],
+      "official_document_verified": true,
+      "verification_method": "The supplied PDF was byte-identical by SHA-256 to the official GeM document endpoint, which returned HTTP 200 application/pdf.",
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required",
+      "emd_required": "No",
+      "epbg_required": "No",
+      "contract_period": "6 Month(s)"
+    }
+  },
+  {
+    "official_tender_reference": "GEM/2026/B/8344822",
+    "title": "TSS BOQ",
+    "description": "VANE PUMP , SERVICE KIT , BEARING PIN , ROLLER , OIL SEAL. Primary product category: VANE PUMP. Relevant GeM notification category: OEM Spares for Automobiles. Total Quantity: 10.",
+    "department": "Department Of Military Affairs",
+    "issuing_organization": "Indian Army",
+    "product_category": "VANE PUMP , SERVICE KIT , BEARING PIN , ROLLER , OIL SEAL",
+    "relevant_keywords": [
+      "VANE PUMP",
+      "SERVICE KIT",
+      "BEARING PIN",
+      "ROLLER",
+      "OIL SEAL",
+      "OEM Spares for Automobiles"
+    ],
+    "location": null,
+    "state": null,
+    "estimated_value": null,
+    "emd_amount": null,
+    "deadline": "2026-12-14T10:00:00+05:30",
+    "source_portal": "GeM",
+    "source_url": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+    "publication_date": null,
+    "verification_date": "2026-12-17T09:52:41+05:30",
+    "status": "unknown",
+    "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+    "requirements": [
+      {
+        "requirement_type": "experience",
+        "description": "Years of Past Experience Required for same/similar service",
+        "required_value": "2 Year (s)",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+        "clause_reference": null,
+        "requirement_scope": "past_experience",
+        "source_context": "GeM bid overview"
+      },
+      {
+        "requirement_type": "past_performance",
+        "description": "The Bidder or its OEM {themselves or through re-seller(s)} should have supplied same or similar Category Products for 20% of bid quantity, in at least one of the last three Financial years before the bid opening date to any Central / State Govt Organization / PSU. Copies of relevant contracts (proving supply of cumulative order quantity in any one financial year) to be submitted along with bid in support of quantity supplied in the relevant Financial year.",
+        "required_value": "20%",
+        "unit": "bid quantity",
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+        "clause_reference": "4",
+        "requirement_scope": "past_performance",
+        "source_context": "GeM bid document / Past Performance"
+      },
+      {
+        "requirement_type": "seller_document",
+        "description": "Experience Criteria,Past Performance,Bidder Turnover,Certificate (Requested in ATC)",
+        "required_value": null,
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+        "clause_reference": null,
+        "requirement_scope": "seller_submission",
+        "source_context": "Document required from seller"
+      },
+      {
+        "requirement_type": "local_content",
+        "description": "Only Class-I and Class-II Local suppliers as per MII order dated 04.06.2020 will be eligible to bid. Non - Local suppliers as per MII order dated 04.06.2020 are not eligible to participate. However, eligible micro and small enterprises will be allowed to participate.",
+        "required_value": "Class-I or Class-II Local supplier",
+        "unit": null,
+        "is_mandatory": true,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+        "clause_reference": "2",
+        "requirement_scope": "make_in_india_eligibility",
+        "source_context": "GeM bid document / Preference to Make In India products"
+      },
+      {
+        "requirement_type": "local_content",
+        "description": "Minimum 50% and 20% Local Content required for qualifying as Class 1 and Class 2 Local Supplier respectively",
+        "required_value": "50% and 20%",
+        "unit": "local content",
+        "is_mandatory": false,
+        "source_document_id": "https://bidplus.gem.gov.in/showbidDocument/10247995",
+        "clause_reference": null,
+        "requirement_scope": "local_content_threshold",
+        "source_context": "Product technical specification / Make in India"
+      }
+    ],
+    "source_metadata": {
+      "source_document_filename": "GeM-Bidding-10247995.pdf",
+      "document_dated": "03-12-2026",
+      "deadline_source_text": "14-12-2026 10:00:00",
+      "extraction_status": "success",
+      "extraction_completeness": "partial",
+      "missing_details": [
+        "The separate item Specification Documents and BOQ Detail Document are referenced as View File documents; their contents are not in the supplied PDF.",
+        "Bidder Turnover is listed as a required seller document, but no numeric turnover threshold is stated in the supplied PDF.",
+        "No explicit publication date field or numeric estimated value was found in the supplied PDF."
+      ],
+      "official_document_verified": true,
+      "verification_method": "The supplied PDF was byte-identical by SHA-256 to the official GeM document endpoint, which returned HTTP 200 application/pdf.",
+      "live_status": "unknown",
+      "deadline_review": "past_deadline_review_required",
+      "mse_experience_turnover_relaxation": "No",
+      "startup_experience_turnover_relaxation": "No",
+      "mii_purchase_preference": "Yes"
+    }
+  }
+]
